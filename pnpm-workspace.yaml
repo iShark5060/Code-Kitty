@@ -1,0 +1,6 @@
+packages:
+  - pet
+allowBuilds:
+  electron: true
+  esbuild: true
+  koffi: true

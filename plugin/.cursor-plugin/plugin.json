@@ -1,0 +1,9 @@
+{
+  "name": "agents-kitty",
+  "displayName": "Agents Kitty",
+  "description": "Pings the Agents Kitty desktop pet when Cursor agents work, idle, or fail a tool.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": { "name": "Lutz Schwemer Panchez" },
+  "hooks": "./hooks/hooks.json"
+}

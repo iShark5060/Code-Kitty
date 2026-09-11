@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs active",
+        "timeout": 5
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs active",
+        "timeout": 5
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs active",
+        "timeout": 5
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs scare",
+        "timeout": 5
+      }
+    ],
+    "stop": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs idle",
+        "timeout": 5
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs idle",
+        "timeout": 5
+      }
+    ]
+  }
+}

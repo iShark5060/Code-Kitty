@@ -1,0 +1,28 @@
+{
+  "name": "agents-kitty-pet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agents Kitty desktop pet (Electron overlay for the Cursor Agents window).",
+  "type": "commonjs",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "ensure-electron": "node ./scripts/ensure-electron.mjs",
+    "dev": "pnpm run ensure-electron && electron-vite dev",
+    "build": "pnpm run ensure-electron && electron-vite build",
+    "start": "pnpm run ensure-electron && electron-vite preview"
+  },
+  "dependencies": {
+    "koffi": "^3.1.5",
+    "ws": "^8.21.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "@types/ws": "^8.18.1",
+    "electron": "^43.4.0",
+    "electron-vite": "6.0.0-beta.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.1"
+  },
+  "productName": "Agents Kitty"
+}

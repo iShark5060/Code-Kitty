@@ -1,0 +1,4 @@
+{
+  "description": "Marks pet/src/shared as ESM so Node tests can import .ts sources.",
+  "type": "module"
+}

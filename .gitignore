@@ -1,0 +1,17 @@
+node_modules/
+*.log
+.DS_Store
+
+# Pet build output (electron-vite)
+pet/out/
+pet/out/**
+pet/dist/
+# TypeScript composite / `tsc -b` incremental cache (see tsBuildInfoFile in pet/tsconfig.*.json)
+pet/.tsc-incremental/
+pet/tsconfig.*.tsbuildinfo
+
+# Editor
+.vscode/*.local.json
+
+# Resources
+_Resources/
