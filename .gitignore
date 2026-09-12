@@ -15,3 +15,6 @@ pet/tsconfig.*.tsbuildinfo
 
 # Resources
 _Resources/
+
+# Written only into ~/.cursor/plugins/local/agents-kitty by install-plugin
+plugin/monorepo-root.txt

@@ -10,7 +10,7 @@ pnpm workspace: Electron desktop pet (`pet/`) plus an optional Cursor plugin (`p
 
 ## Process boundaries
 
-The pet owns `ws://127.0.0.1:7879` and uses Electron single-instance lock. A second launch of this app exits; port already bound means another Agents Kitty is up. Cursor Kitty uses `7878`, so both can run at once. The plugin is a fail-open WebSocket client (idle/active, SCARE on tool failure). `stop` with `status: completed` also sends `say` using the workspace folder name. Plugin hook commands must use `${CURSOR_PLUGIN_ROOT}` because `stop` runs with the workspace as cwd.
+The pet owns `ws://127.0.0.1:7879` and uses Electron single-instance lock. A second launch of this app exits; port already bound means another Agents Kitty is up. Cursor Kitty uses `7878`, so both can run at once. The plugin is a fail-open WebSocket client (idle/active, SCARE on tool failure). `stop` with `status: completed` also sends `say` using the workspace folder name. `workspaceOpen` detached-spawns `pnpm run pet` from the stamped repo path if `ws://127.0.0.1:7879` is down. Plugin hook commands must use `${CURSOR_PLUGIN_ROOT}` because `stop` runs with the workspace as cwd. Spawned Electron must not inherit `ELECTRON_RUN_AS_NODE`.
 
 ## Windows attach and panels
 

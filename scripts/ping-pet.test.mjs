@@ -60,9 +60,16 @@ test("plugin hooks pin scripts to CURSOR_PLUGIN_ROOT", () => {
     entries.map((entry) => entry.command),
   );
   assert.ok(commands.length > 0);
-  for (const command of commands) {
-    assert.match(command, /\$\{CURSOR_PLUGIN_ROOT\}\/scripts\/ping-pet\.mjs/);
-    assert.doesNotMatch(command, /node \.\//);
+  assert.match(
+    hooks.hooks.workspaceOpen[0].command,
+    /\$\{CURSOR_PLUGIN_ROOT\}\/scripts\/launch-pet\.mjs/,
+  );
+  for (const [event, entries] of Object.entries(hooks.hooks)) {
+    if (event === "workspaceOpen") continue;
+    for (const entry of entries) {
+      assert.match(entry.command, /\$\{CURSOR_PLUGIN_ROOT\}\/scripts\/ping-pet\.mjs/);
+      assert.doesNotMatch(entry.command, /node \.\//);
+    }
   }
 });
 

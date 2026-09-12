@@ -1,6 +1,12 @@
 {
   "version": 1,
   "hooks": {
+    "workspaceOpen": [
+      {
+        "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/launch-pet.mjs",
+        "timeout": 5
+      }
+    ],
     "sessionStart": [
       {
         "command": "node ${CURSOR_PLUGIN_ROOT}/scripts/ping-pet.mjs active",

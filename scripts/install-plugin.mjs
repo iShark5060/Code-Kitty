@@ -26,7 +26,10 @@ try {
   if (err && typeof err === "object" && "code" in err && err.code !== "ENOENT") throw err;
 }
 fs.cpSync(pluginSrc, dest, { recursive: true });
+const monorepoRoot = path.resolve(here, "..");
+fs.writeFileSync(path.join(dest, "monorepo-root.txt"), `${monorepoRoot}\n`);
 console.log(`[agents-kitty] copied plugin -> ${dest}`);
+console.log(`[agents-kitty] launch root -> ${monorepoRoot}`);
 
 // Plugin is loaded now. Drop the first-install user-hook copies so stop does not fire twice.
 try {

@@ -35,12 +35,13 @@ The overlay wanders without this. The plugin is how the kitty notices prompts, t
 pnpm run install-plugin
 ```
 
-That copies `plugin/` into `~/.cursor/plugins/local/agents-kitty` (a real folder, not a junction; Cursor often skips those). Reload the Cursor window. Hooks fail open if the pet is not running.
+That copies `plugin/` into `~/.cursor/plugins/local/agents-kitty` (a real folder, not a junction; Cursor often skips those) and stamps the repo path so `workspaceOpen` can run `pnpm run pet`. Reload the Cursor window. Hooks fail open if the pet is not running.
 
 Plugin `stop` runs with the workspace as cwd, so hook commands use `${CURSOR_PLUGIN_ROOT}` instead of `./scripts/...`.
 
 | Hook                                                | Pet                                   |
 | --------------------------------------------------- | ------------------------------------- |
+| `workspaceOpen`                                     | start the pet if port 7879 is down    |
 | `sessionStart`, `beforeSubmitPrompt`, `postToolUse` | wake / stay active                    |
 | `stop` (`status: completed`)                        | say "{folder} is waiting", then sleep |
 | `stop` / `sessionEnd` otherwise                     | sleep                                 |
