@@ -1,5 +1,6 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { AGENTS_KITTY_DEFAULT_PORT } from "./ping-pet.mjs";
@@ -65,16 +66,61 @@ export function launchEnv(base = process.env) {
   return env;
 }
 
+export function psSingleQuote(value) {
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+export function resolvePnpm(env = process.env, homedir = os.homedir()) {
+  const candidates = [];
+  if (env.PNPM_HOME) {
+    candidates.push(path.join(env.PNPM_HOME, "pnpm.exe"), path.join(env.PNPM_HOME, "pnpm.cmd"));
+  }
+  candidates.push(
+    path.join(homedir, "AppData", "Local", "pnpm", "pnpm.exe"),
+    path.join(homedir, "AppData", "Local", "pnpm", "pnpm.cmd"),
+  );
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return "pnpm";
+}
+
+export function windowsStartProcessCommand(root, pnpmPath) {
+  return [
+    "Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue",
+    "$env:NO_COLOR='1'",
+    "$env:FORCE_COLOR='0'",
+    `Start-Process -FilePath ${psSingleQuote(pnpmPath)} -ArgumentList 'run','pet' -WorkingDirectory ${psSingleQuote(root)} -WindowStyle Hidden`,
+  ].join("; ");
+}
+
 export function spawnPet(root) {
-  const opts = {
+  if (process.platform === "win32") {
+    const result = spawnSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-WindowStyle",
+        "Hidden",
+        "-Command",
+        windowsStartProcessCommand(root, resolvePnpm()),
+      ],
+      { stdio: "ignore", windowsHide: true, env: launchEnv(), timeout: 4000 },
+    );
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(`Start-Process exited ${result.status ?? "null"}`);
+    }
+    return;
+  }
+
+  const child = spawn("pnpm", ["run", "pet"], {
     cwd: root,
     detached: true,
     stdio: "ignore",
-    windowsHide: true,
     env: launchEnv(),
-  };
-  if (process.platform === "win32") opts.shell = true;
-  const child = spawn("pnpm", ["run", "pet"], opts);
+  });
   child.unref();
   return child;
 }

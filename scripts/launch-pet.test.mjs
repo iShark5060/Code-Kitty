@@ -6,7 +6,10 @@ import test from "node:test";
 import {
   isAgentsKittyRoot,
   launchEnv,
+  psSingleQuote,
   resolveMonorepoRoot,
+  resolvePnpm,
+  windowsStartProcessCommand,
 } from "../plugin/scripts/launch-pet.mjs";
 
 function writePkg(dir, pkg) {
@@ -65,4 +68,25 @@ test("launchEnv drops ELECTRON_RUN_AS_NODE so Electron can boot", () => {
   const env = launchEnv({ ELECTRON_RUN_AS_NODE: "1", PATH: "/bin" });
   assert.equal(env.ELECTRON_RUN_AS_NODE, undefined);
   assert.equal(env.NO_COLOR, "1");
+});
+
+test("Windows launch hides the console and quotes paths for PowerShell", () => {
+  assert.equal(psSingleQuote("D:\\O'Brien\\Agents Kitty"), "'D:\\O''Brien\\Agents Kitty'");
+  const command = windowsStartProcessCommand("D:\\Development\\Cursor Agents Kitty", "C:\\pnpm\\pnpm.exe");
+  assert.match(command, /Start-Process /);
+  assert.match(command, /-WindowStyle Hidden/);
+  assert.match(command, /WorkingDirectory 'D:\\Development\\Cursor Agents Kitty'/);
+  assert.match(command, /Remove-Item Env:ELECTRON_RUN_AS_NODE/);
+});
+
+test("resolvePnpm prefers PNPM_HOME when the exe exists", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agents-kitty-pnpm-"));
+  try {
+    const exe = path.join(dir, "pnpm.exe");
+    fs.writeFileSync(exe, "");
+    assert.equal(resolvePnpm({ PNPM_HOME: dir }, dir), exe);
+    assert.equal(resolvePnpm({}, path.join(dir, "nope")), "pnpm");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
