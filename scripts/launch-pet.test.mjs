@@ -21,9 +21,15 @@ function writePkg(dir, pkg) {
 test("isAgentsKittyRoot requires this repo's package name, not Cursor Kitty", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agents-kitty-root-"));
   try {
-    writePkg(dir, { name: "cursor-kitty-monorepo", scripts: { pet: "pnpm --filter cursor-kitty-pet dev" } });
+    writePkg(dir, {
+      name: "cursor-kitty-monorepo",
+      scripts: { pet: "pnpm --filter cursor-kitty-pet dev" },
+    });
     assert.equal(isAgentsKittyRoot(dir), false);
-    writePkg(dir, { name: "agents-kitty-monorepo", scripts: { pet: "pnpm --filter agents-kitty-pet dev" } });
+    writePkg(dir, {
+      name: "agents-kitty-monorepo",
+      scripts: { pet: "pnpm --filter agents-kitty-pet dev" },
+    });
     assert.equal(isAgentsKittyRoot(dir), true);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -72,7 +78,10 @@ test("launchEnv drops ELECTRON_RUN_AS_NODE so Electron can boot", () => {
 
 test("Windows launch hides the console and quotes paths for PowerShell", () => {
   assert.equal(psSingleQuote("D:\\O'Brien\\Agents Kitty"), "'D:\\O''Brien\\Agents Kitty'");
-  const command = windowsStartProcessCommand("D:\\Development\\Cursor Agents Kitty", "C:\\pnpm\\pnpm.exe");
+  const command = windowsStartProcessCommand(
+    "D:\\Development\\Cursor Agents Kitty",
+    "C:\\pnpm\\pnpm.exe",
+  );
   assert.match(command, /Start-Process /);
   assert.match(command, /-WindowStyle Hidden/);
   assert.match(command, /WorkingDirectory 'D:\\Development\\Cursor Agents Kitty'/);
