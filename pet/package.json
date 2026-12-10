@@ -12,7 +12,7 @@
     "start": "pnpm run ensure-electron && electron-vite preview"
   },
   "dependencies": {
-    "koffi": "^3.4.1",
+    "koffi": "^3.5.0",
     "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
