@@ -4,7 +4,7 @@ import {
   isCodeKittyOverlay,
   processNamesMatch,
   uniqueAttachChoices,
-} from "../pet/src/main/agentsWindow.ts";
+} from "../src/main/agentsWindow.ts";
 
 test("processNamesMatch compares the image name, not a PID or an .exe suffix", () => {
   assert.equal(processNamesMatch("T3 Code (Beta)", "t3 code (beta)"), true);

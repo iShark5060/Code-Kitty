@@ -1,5 +1,4 @@
-packages:
-  - pet
+# Not a workspace. pnpm reads allowBuilds from this file.
 allowBuilds:
   electron: true
   esbuild: true

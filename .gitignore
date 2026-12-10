@@ -2,19 +2,15 @@ node_modules/
 *.log
 .DS_Store
 
-# Pet build output (electron-vite)
-pet/out/
-pet/out/**
-pet/dist/
-# TypeScript composite / `tsc -b` incremental cache (see tsBuildInfoFile in pet/tsconfig.*.json)
-pet/.tsc-incremental/
-pet/tsconfig.*.tsbuildinfo
+# electron-vite
+out/
+dist/
+# TypeScript composite / `tsc -b` incremental cache (see tsBuildInfoFile in tsconfig.*.json)
+.tsc-incremental/
+tsconfig.*.tsbuildinfo
 
 # Editor
 .vscode/*.local.json
 
 # Resources
 _Resources/
-
-# Written only into ~/.cursor/plugins/local/agents-kitty by install-plugin
-plugin/monorepo-root.txt

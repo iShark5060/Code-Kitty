@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adjacentPanelSeamXs } from "../pet/src/shared/panelIds.ts";
+import { adjacentPanelSeamXs } from "../src/shared/panelIds.ts";
 
 test("adjacentPanelSeamXs puts climb on dest outer, approach on origin inner", () => {
   const seam = adjacentPanelSeamXs({

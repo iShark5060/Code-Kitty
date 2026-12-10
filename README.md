@@ -3,13 +3,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 ![Node](https://img.shields.io/badge/Node-%3E%3D26-339933?logo=node.js&logoColor=white&style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white&style=flat-square)
-![Electron](https://img.shields.io/badge/Electron-pet-47848F?logo=electron&logoColor=white&style=flat-square)
+![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white&style=flat-square)
 
 A desktop kitty that follows a Windows app you pick. Sibling of [Cursor Kitty](https://github.com/iShark5060/Cursor-Kitty), which still covers the classic editor.
 
 ```bash
 pnpm install
-pnpm run pet
+pnpm dev
 ```
 
 Tray → **App** and pick a process. The kitty follows that process name, so the next launch of the same app still matches. Focus that app, then Tray → **Calibrate panel zones…** and draw `sidebar`, `chatbox`, and `agent`. A zone named `title` is the top band the kitty stays off. You can skip it.

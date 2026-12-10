@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLIMB_PAST_EDGE_PX } from "../pet/src/shared/petConstants.ts";
+import { CLIMB_PAST_EDGE_PX } from "../src/shared/petConstants.ts";
 import {
   forcesHurtLanding,
   insetChatboxTop,
@@ -13,7 +13,7 @@ import {
   sidebarClimbSide,
   sidebarClimbXFromRight,
   xRangesOutside,
-} from "../pet/src/shared/panelEdges.ts";
+} from "../src/shared/panelEdges.ts";
 
 test("chatbox top stays 25px off the rounded corners", () => {
   assert.deepEqual(insetChatboxTop(520, 400, 520, 920, 25), { minX: 545, maxX: 895 });

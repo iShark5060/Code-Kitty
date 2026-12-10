@@ -6,7 +6,7 @@ CI/README/validate conventions live in AppBase `docs/org-standards/` with person
 
 ## Overview
 
-pnpm workspace with one Electron desktop pet (`pet/`). It follows a Windows process chosen from the tray. See `README.md`.
+One Electron desktop app. It follows a Windows process chosen from the tray. See `README.md`.
 
 ## Process boundaries
 
@@ -20,4 +20,4 @@ Named zones live in Electron `userData` as `panel-calibration.json` under the **
 
 ## Tooling
 
-First Electron download: `pet/scripts/ensure-electron.mjs` installs over HTTP/1.1 because Node’s default `fetch` (HTTP/2) often fails on GitHub release assets (`NGHTTP2_REFUSED_STREAM`). Sprite sheets face left. The renderer mirrors for rightward motion (cells **80×64**).
+First Electron download: `scripts/ensure-electron.mjs` installs over HTTP/1.1 because Node’s default `fetch` (HTTP/2) often fails on GitHub release assets (`NGHTTP2_REFUSED_STREAM`). Sprite sheets face left. The renderer mirrors for rightward motion (cells **80×64**).

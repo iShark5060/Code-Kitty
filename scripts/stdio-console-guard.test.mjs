@@ -6,7 +6,7 @@ import {
   isIgnorableStdioWriteError,
   resetStdioBrokenPipeGuardForTests,
   suppressBrokenPipeErrorBox,
-} from "../pet/src/main/stdioConsoleGuard.ts";
+} from "../src/main/stdioConsoleGuard.ts";
 
 function epipe(message = "EPIPE: broken pipe, write") {
   return Object.assign(new Error(message), { code: "EPIPE", errno: -32 });

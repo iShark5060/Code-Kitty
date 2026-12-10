@@ -184,18 +184,6 @@ settings:
 importers:
 
   .:
-    devDependencies:
-      oxfmt:
-        specifier: ^0.82.0
-        version: 0.82.0
-      oxlint:
-        specifier: ^1.97.0
-        version: 1.97.0
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  pet:
     dependencies:
       koffi:
         specifier: ^3.5.0
@@ -219,6 +207,12 @@ importers:
       electron-vite:
         specifier: 6.0.0
         version: 6.0.0(vite@8.4.2(@types/node@26.6.11))
+      oxfmt:
+        specifier: ^0.82.0
+        version: 0.82.0
+      oxlint:
+        specifier: ^1.97.0
+        version: 1.97.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

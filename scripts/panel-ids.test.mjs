@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  isTitleZoneLabel,
-  panelIdFromLabel,
-  panelWalksOnBottom,
-} from "../pet/src/shared/panelIds.ts";
+import { isTitleZoneLabel, panelIdFromLabel, panelWalksOnBottom } from "../src/shared/panelIds.ts";
 
 test("panelIdFromLabel aliases window names onto the existing walk ids", () => {
   assert.equal(panelIdFromLabel("Threads"), "code");

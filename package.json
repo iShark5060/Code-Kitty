@@ -3,25 +3,38 @@
   "version": "0.1.0",
   "private": true,
   "description": "Code Kitty - a desktop pet that follows a Windows app you pick.",
+  "type": "commonjs",
+  "main": "./out/main/index.js",
   "scripts": {
-    "dev": "pnpm --filter code-kitty-pet dev",
-    "pet": "pnpm --filter code-kitty-pet dev",
-    "pet:build": "pnpm --filter code-kitty-pet build",
-    "pet:start": "pnpm --filter code-kitty-pet start",
+    "ensure-electron": "node ./scripts/ensure-electron.mjs",
+    "dev": "pnpm run ensure-electron && electron-vite dev",
+    "build": "pnpm run ensure-electron && electron-vite build",
+    "start": "pnpm run ensure-electron && electron-vite preview",
     "validate": "node run-quality-checks.mjs",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/stdio-console-guard.test.mjs scripts/agents-window.test.mjs scripts/panel-ids.test.mjs scripts/panel-seam.test.mjs scripts/panel-edges.test.mjs",
     "check-format": "oxfmt --check .",
     "format": "oxfmt --write .",
     "lint": "oxlint .",
-    "typecheck": "tsc -b pet/tsconfig.json --force"
+    "typecheck": "tsc -b --force"
+  },
+  "dependencies": {
+    "koffi": "^3.5.0",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "electron": "^45.6.2",
+    "electron-vite": "6.0.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.28.0",
+  "productName": "Code Kitty"
 }
