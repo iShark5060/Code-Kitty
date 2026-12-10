@@ -11,9 +11,12 @@ const LABEL_TO_ID: Record<string, PanelId> = {
   notification: "notification",
   code: "code",
   threads: "code",
+  sidebar: "code",
   editor: "editor",
   main: "editor",
+  chatbox: "editor",
   agent: "agent",
+  "agent window": "agent",
   terminal: "terminal",
   tabs: "tabs",
 };

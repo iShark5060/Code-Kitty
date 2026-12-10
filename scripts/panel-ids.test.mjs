@@ -6,13 +6,15 @@ import {
   panelWalksOnBottom,
 } from "../pet/src/shared/panelIds.ts";
 
-test("panelIdFromLabel aliases Agents window names onto IDE ids", () => {
+test("panelIdFromLabel aliases window names onto the existing walk ids", () => {
   assert.equal(panelIdFromLabel("Threads"), "code");
-  assert.equal(panelIdFromLabel("threads"), "code");
+  assert.equal(panelIdFromLabel("sidebar"), "code");
   assert.equal(panelIdFromLabel("code"), "code");
   assert.equal(panelIdFromLabel("Main"), "editor");
-  assert.equal(panelIdFromLabel("main"), "editor");
+  assert.equal(panelIdFromLabel("chatbox"), "editor");
   assert.equal(panelIdFromLabel("editor"), "editor");
+  assert.equal(panelIdFromLabel("agent"), "agent");
+  assert.equal(panelIdFromLabel("Agent window"), "agent");
   assert.equal(panelIdFromLabel("Menu"), null);
   assert.equal(panelIdFromLabel("title"), null);
   assert.equal(panelIdFromLabel("editorTop"), null);

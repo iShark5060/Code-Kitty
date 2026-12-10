@@ -7,11 +7,12 @@ import {
   PET_WS_PORT,
 } from "../shared/petConstants";
 import { readCalibration, writeCalibration } from "./calibrationStore";
+import { readAttachTarget, writeAttachTarget } from "./attachTargetStore";
 import { isAgentsKittyOverlay, pollCursorAttachState } from "./cursorAttach";
 import { bootstrapElectron, getElectron } from "./electronApi";
 import { isProcessStdioWritable } from "./stdioConsoleGuard";
 import { startIpcServer, stopIpcServer } from "./ipcServer";
-import { createTray } from "./tray";
+import { createTray, type TrayController } from "./tray";
 import type { CalibrationFile, ScreenRect } from "../shared/ipc";
 
 const TRAY_ICON_FILE = "tray-icon.png";
@@ -41,12 +42,13 @@ let mainWindow: BrowserWindow | null = null;
 let calibrationVisible = false;
 let rendererConsoleMirrorToTerminal = true;
 
-const followState = { followCursorWindow: true };
+const followState = { followCursorWindow: true, targetProcessName: "" };
 let attachPollTimer: ReturnType<typeof setTimeout> | null = null;
 let attachPollAbort = false;
 let isForegroundAttachTickRunning = false;
 let lastAttachBounds: ScreenRect | null = null;
 let isCursorForeground = false;
+let trayControls: TrayController | null = null;
 
 function physicalRectToDip(rect: ScreenRect): ScreenRect {
   if (process.platform !== "win32") return rect;
@@ -191,10 +193,11 @@ async function tickForegroundAttach(): Promise<void> {
   if (isForegroundAttachTickRunning) return;
   isForegroundAttachTickRunning = true;
   try {
+    const state = await pollCursorAttachState(followState.targetProcessName);
+    trayControls?.setAppChoices(state.choices);
     let attach: ScreenRect | null = null;
     let cursorForeground = false;
     if (followState.followCursorWindow) {
-      const state = await pollCursorAttachState();
       const win = state.attachWindow;
       cursorForeground = state.cursorIsForeground;
       if (win && !isAgentsKittyOverlay(win.processName, win.title)) {
@@ -257,10 +260,11 @@ function registerKittyMain(): void {
   }
 
   app.whenReady().then(() => {
+    followState.targetProcessName = readAttachTarget();
     mainWindow = createWindow();
     refreshMousePolicy();
 
-    const tray = createTray(
+    trayControls = createTray(
       getTrayIcon(),
       {
         onCalibrate: () => setCalibrationVisible(true),
@@ -276,10 +280,14 @@ function registerKittyMain(): void {
         onReload: () => mainWindow?.reload(),
         onQuit: () => app.quit(),
         onFollowPolicyChanged: () => void tickForegroundAttach(),
+        onTargetProcessChanged: (processName) => {
+          followState.targetProcessName = processName;
+          writeAttachTarget(processName);
+          void tickForegroundAttach();
+        },
       },
       followState,
     );
-    void tray;
 
     ipcMain.handle("kitty:getDisplayBounds", () => screen.getPrimaryDisplay().bounds);
     ipcMain.handle("kitty:loadCalibration", () => readCalibration());

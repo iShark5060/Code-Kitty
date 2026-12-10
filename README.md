@@ -6,16 +6,16 @@
 ![Electron](https://img.shields.io/badge/Electron-pet-47848F?logo=electron&logoColor=white&style=flat-square)
 [![Cursor](https://img.shields.io/badge/Cursor-Agents-141414?logo=cursor&logoColor=white&style=flat-square)](https://cursor.com)
 
-A desktop kitty that sits on the **Cursor Agents** window. Sibling of [Cursor Kitty](https://github.com/iShark5060/Cursor-Kitty), which still covers the classic editor.
+A desktop kitty that follows a Windows app you pick. It started on the Cursor Agents window. Sibling of [Cursor Kitty](https://github.com/iShark5060/Cursor-Kitty), which still covers the classic editor.
 
-The Agents window does not load editor extensions, and a Cursor plugin cannot draw on the desktop. So this repo is two pieces: an Electron overlay that follows the Agents window, and a tiny plugin whose hooks ping the pet when an agent is working.
+The overlay is an Electron app. Tray → **App** chooses the process. An optional Cursor plugin can still ping the pet when an agent is working.
 
 ```bash
 pnpm install
 pnpm run pet
 ```
 
-Focus the Agents window (title `Cursor Agents`). The kitty should sit on that window's floor. Tray → **Calibrate panel zones…** if you want named rects over the Agents UI.
+Tray → **App** and pick a process. The kitty follows that process name, so the next launch of the same app still matches. Focus that app. Tray → **Calibrate panel zones…** to draw `sidebar`, `chatbox`, and `agent`. A zone named `title` is the top band the kitty stays off, and you can skip it.
 
 Keep Cursor Kitty on port `7878` if you still use the editor pet. This app listens on `ws://127.0.0.1:7879`. Attach is Windows-only. macOS and Linux can still run the overlay; they will not pin to the window.
 
@@ -39,12 +39,12 @@ Plugin `stop` runs with the workspace as cwd, so hook commands use `${CURSOR_PLU
 | `stop` / `sessionEnd` otherwise                     | sleep                                 |
 | `stop` error / `postToolUseFailure`                 | SCARE                                 |
 
-## Follow the Agents window (Windows)
+## Follow an app (Windows)
 
-Tray item **Follow Agents window (active only)** (on by default) uses the foreground window. Attach only if the title is `Cursor Agents` (or `Cursor Agents …`). Classic editor titles that end in `- Cursor` are ignored.
+Tray → **App** lists visible windows by process name. The choice is saved in Electron userData as `attach-target.json`. **Follow selected app (active only)** (on by default) shows the kitty only while a window of that process is in front.
 
-Win32 rects are physical pixels; the pet converts them with Electron `screen.screenToDipRect`. Overlay covers the primary display. Agents entirely on another monitor is ignored.
+Win32 rects are physical pixels; the pet converts them with Electron `screen.screenToDipRect`. Overlay covers the primary display. A window entirely on another monitor is ignored.
 
 ## Calibration
 
-Tray → **Calibrate panel zones…**. For this window, `threads` is the left list (same as `code`) and `main` is the chat (same as `editor`). The kitty walks the bottom of Main, climbs the shared wall onto Threads, and can walk Threads-top across onto Main-top. Skip title/menu. Old IDE names still work if you draw those panels. Rects save under Electron userData (`Agents Kitty`).
+Tray → **Calibrate panel zones…**. Draw `sidebar`, `chatbox`, and `agent`. `title` is optional and marks the top band to stay off. Those names use the existing walk loops: sidebar is the left ledge, chatbox is the floor, agent is the agent panel. Older names `threads`, `main`, `code`, `editor`, `terminal`, and `tabs` still work. Rects save under Electron userData (`Agents Kitty`).

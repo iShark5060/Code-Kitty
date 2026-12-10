@@ -2,14 +2,19 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
   WIN32_GETWINDOWTEXT_MAX_CHARS,
-  WIN32_PID_NAME_CACHE_TTL_MS,
   WIN32_TASKLIST_MAX_BUFFER_BYTES,
   WIN32_WINDOW_TITLE_BUFFER_BYTES,
   WIN32_Z_ORDER_SCAN_MAX_STEPS,
 } from "../shared/petConstants";
-import { isCursorAgentsWindowTitle } from "./agentsWindow";
+import {
+  isAgentsKittyOverlay,
+  processNamesMatch,
+  uniqueAttachChoices,
+  type AttachChoice,
+} from "./agentsWindow";
 
-export { isAgentsKittyOverlay, isCursorAgentsWindowTitle } from "./agentsWindow";
+export { isAgentsKittyOverlay } from "./agentsWindow";
+export type { AttachChoice } from "./agentsWindow";
 
 const execFileAsync = promisify(execFile) as (
   command: string,
@@ -19,6 +24,7 @@ const execFileAsync = promisify(execFile) as (
 
 type User32Api = {
   GetForegroundWindow: () => unknown;
+  GetTopWindow: (hWnd: unknown) => unknown;
   GetWindow: (hWnd: unknown, uCmd: number) => unknown;
   GetAncestor: (hWnd: unknown, gaFlags: number) => unknown;
   IsWindow: (hWnd: unknown) => boolean;
@@ -46,6 +52,7 @@ function loadUser32(): User32Api {
       bottom: "long",
     });
     const GetForegroundWindow = user32.func("void * __stdcall GetForegroundWindow(void)");
+    const GetTopWindow = user32.func("void * __stdcall GetTopWindow(void *hWnd)");
     const GetWindow = user32.func("void * __stdcall GetWindow(void *hWnd, uint32_t uCmd)");
     const GetAncestor = user32.func("void * __stdcall GetAncestor(void *hWnd, uint32_t gaFlags)");
     const IsWindow = user32.func("bool __stdcall IsWindow(void *hWnd)");
@@ -63,6 +70,7 @@ function loadUser32(): User32Api {
     void RECT;
     user32Api = {
       GetForegroundWindow,
+      GetTopWindow,
       GetWindow,
       GetAncestor,
       IsWindow,
@@ -82,8 +90,11 @@ function loadUser32(): User32Api {
 const GW_HWNDNEXT = 2;
 const GA_ROOT = 2;
 
-let stickyCursorHwnd: unknown = null;
-const pidNameCache = new Map<number, { name: string; expiresAt: number }>();
+// ponytail: one tasklist for every visible window, reused for 1.5s. A just-launched app shows up on the next refresh. A process-change hook would replace this if the menu feels late.
+const PROCESS_LIST_TTL_MS = 1_500;
+
+let stickyHwnd: unknown = null;
+let processNames: { at: number; byPid: Map<number, string> } | null = null;
 
 function ptrKey(h: unknown): string {
   if (h == null) return "0";
@@ -117,56 +128,38 @@ function getWindowTitle(api: User32Api, hwnd: unknown): string {
   return buf.toString("utf16le", 0, n * 2);
 }
 
-async function processNameFromPid(pid: number, cache: Map<number, string>): Promise<string> {
-  if (cache.has(pid)) return cache.get(pid)!;
-  const now = Date.now();
-  const globalCached = pidNameCache.get(pid);
-  if (globalCached && globalCached.expiresAt > now) {
-    cache.set(pid, globalCached.name);
-    return globalCached.name;
-  }
-  if (pid === 0) {
-    cache.set(pid, "");
-    return "";
-  }
-  try {
-    const { stdout } = await execFileAsync(
-      "tasklist",
-      ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"],
-      {
-        encoding: "utf8",
-        maxBuffer: WIN32_TASKLIST_MAX_BUFFER_BYTES,
-        windowsHide: true,
-      },
-    );
-    const out = String(stdout).trim();
-    if (!out || out.startsWith("INFO:")) {
-      cache.set(pid, "");
-      return "";
-    }
-    const m = out.match(/^"([^"]+)"/);
-    const image = m ? m[1] : "";
-    const name = image.replace(/\.exe$/i, "");
-    cache.set(pid, name);
-    pidNameCache.set(pid, { name, expiresAt: now + WIN32_PID_NAME_CACHE_TTL_MS });
-    return name;
-  } catch {
-    cache.set(pid, "");
-    pidNameCache.set(pid, { name: "", expiresAt: now + WIN32_PID_NAME_CACHE_TTL_MS });
-    return "";
-  }
+function rootHwnd(api: User32Api, hwnd: unknown): unknown {
+  const root = api.GetAncestor(hwnd, GA_ROOT);
+  return hwndTruthy(root) ? root : hwnd;
 }
 
-async function getProcessNameForHwnd(
-  api: User32Api,
-  hwnd: unknown,
-  cache: Map<number, string>,
-): Promise<string> {
+async function loadProcessNames(): Promise<Map<number, string>> {
+  const now = Date.now();
+  if (processNames && processNames.at + PROCESS_LIST_TTL_MS > now) return processNames.byPid;
+  const byPid = new Map<number, string>();
+  try {
+    const { stdout } = await execFileAsync("tasklist", ["/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+      maxBuffer: WIN32_TASKLIST_MAX_BUFFER_BYTES,
+      windowsHide: true,
+    });
+    for (const line of String(stdout).split(/\r?\n/)) {
+      const m = line.match(/^"([^"]+)","(\d+)"/);
+      if (!m) continue;
+      byPid.set(Number(m[2]), m[1].replace(/\.exe$/i, ""));
+    }
+  } catch (err) {
+    console.warn("[kitty] tasklist:", err);
+  }
+  processNames = { at: now, byPid };
+  return byPid;
+}
+
+function pidOf(api: User32Api, hwnd: unknown): number {
   const pidOut: Array<number | null> = [null];
   api.GetWindowThreadProcessId(hwnd, pidOut);
   const pid = pidOut[0];
-  if (pid == null || typeof pid !== "number") return "";
-  return processNameFromPid(pid, cache);
+  return typeof pid === "number" ? pid : 0;
 }
 
 export interface ForegroundWindowInfo {
@@ -178,124 +171,137 @@ export interface ForegroundWindowInfo {
 export interface CursorAttachState {
   attachWindow: ForegroundWindowInfo | null;
   cursorIsForeground: boolean;
+  choices: AttachChoice[];
 }
 
-interface WindowProbeInfo extends ForegroundWindowInfo {
+interface ListedWindow {
   hwnd: unknown;
+  processName: string;
+  title: string;
+  foreground: boolean;
+  bounds: ForegroundWindowInfo["bounds"] | null;
 }
 
-function isWindowUsable(api: User32Api, hwnd: unknown): boolean {
+function isWindowListed(api: User32Api, hwnd: unknown): boolean {
   if (!hwndTruthy(hwnd)) return false;
   if (!api.IsWindow(hwnd)) return false;
   if (!api.IsWindowVisible(hwnd)) return false;
-  if (api.IsIconic(hwnd)) return false;
   return true;
 }
 
-async function readWindowInfo(
+function readListedWindow(
   api: User32Api,
   hwnd: unknown,
-  pidCache: Map<number, string>,
-): Promise<WindowProbeInfo | null> {
-  if (!isWindowUsable(api, hwnd)) return null;
-  const rect: Record<string, number> = {};
-  if (!api.GetWindowRect(hwnd, rect)) return null;
-
-  const left = rect.left ?? 0;
-  const top = rect.top ?? 0;
-  const right = rect.right ?? 0;
-  const bottom = rect.bottom ?? 0;
-  const ww = Math.max(0, right - left);
-  const hh = Math.max(0, bottom - top);
-  if (ww < 2 || hh < 2) return null;
-
+  names: Map<number, string>,
+  foreground: boolean,
+): ListedWindow | null {
+  if (!isWindowListed(api, hwnd)) return null;
   const title = getWindowTitle(api, hwnd);
-  const processName = isCursorAgentsWindowTitle(title)
-    ? "cursor"
-    : await getProcessNameForHwnd(api, hwnd, pidCache);
-  return { hwnd, processName, title, bounds: { x: left, y: top, width: ww, height: hh } };
+  const processName = names.get(pidOf(api, hwnd)) ?? "";
+  if (isAgentsKittyOverlay(processName, title)) return null;
+
+  let bounds: ListedWindow["bounds"] = null;
+  if (!api.IsIconic(hwnd)) {
+    const rect: Record<string, number> = {};
+    if (api.GetWindowRect(hwnd, rect)) {
+      const left = rect.left ?? 0;
+      const top = rect.top ?? 0;
+      const right = rect.right ?? 0;
+      const bottom = rect.bottom ?? 0;
+      const width = Math.max(0, right - left);
+      const height = Math.max(0, bottom - top);
+      if (width >= 2 && height >= 2) bounds = { x: left, y: top, width, height };
+    }
+  }
+
+  return { hwnd, processName, title, bounds, foreground };
 }
 
-function isAgentsWindow(info: WindowProbeInfo): boolean {
-  return isCursorAgentsWindowTitle(info.title);
+function matchesTarget(info: { processName: string; title: string }, target: string): boolean {
+  if (isAgentsKittyOverlay(info.processName, info.title)) return false;
+  return processNamesMatch(info.processName, target);
 }
 
-async function scanForegroundNative(): Promise<CursorAttachState> {
+async function scanWindows(target: string): Promise<CursorAttachState> {
   const api = loadUser32();
-  const pidCache = new Map<number, string>();
+  const names = await loadProcessNames();
+  const fg = api.GetForegroundWindow();
+  const fgRoot = hwndTruthy(fg) ? rootHwnd(api, fg) : null;
+  const fgKey = ptrKey(fgRoot);
 
-  const start = api.GetForegroundWindow();
   const seen = new Set<string>();
-
-  const tryUse = async (h: unknown): Promise<ForegroundWindowInfo | null> => {
-    const k = ptrKey(h);
-    if (seen.has(k)) return null;
-    seen.add(k);
-    const info = await readWindowInfo(api, h, pidCache);
-    if (!info) return null;
-    if (!isAgentsWindow(info)) return null;
-    stickyCursorHwnd = info.hwnd;
-    return info;
-  };
-
-  let foregroundCursor: ForegroundWindowInfo | null = null;
-  if (hwndTruthy(start)) {
-    const direct = await tryUse(start);
-    if (direct) foregroundCursor = direct;
-
-    if (!foregroundCursor) {
-      const root = api.GetAncestor(start, GA_ROOT);
-      const rooted = await tryUse(root);
-      if (rooted) foregroundCursor = rooted;
-    }
+  const listed: ListedWindow[] = [];
+  let h: unknown = null;
+  try {
+    h = api.GetTopWindow(null);
+  } catch {
+    h = null;
   }
-
-  if (foregroundCursor) {
-    return { attachWindow: foregroundCursor, cursorIsForeground: true };
-  }
-
-  if (stickyCursorHwnd && isWindowUsable(api, stickyCursorHwnd)) {
-    const sticky = await readWindowInfo(api, stickyCursorHwnd, pidCache);
-    if (sticky && isAgentsWindow(sticky)) {
-      return { attachWindow: sticky, cursorIsForeground: false };
-    }
-  } else {
-    stickyCursorHwnd = null;
-  }
-
-  let h: unknown = start;
+  if (!hwndTruthy(h)) h = fg;
   let guard = 0;
   while (guard < WIN32_Z_ORDER_SCAN_MAX_STEPS && hwndTruthy(h)) {
     guard++;
-    const discovered = await tryUse(h);
-    if (discovered) return { attachWindow: discovered, cursorIsForeground: false };
+    const root = rootHwnd(api, h);
+    const key = ptrKey(root);
+    if (!seen.has(key)) {
+      seen.add(key);
+      const info = readListedWindow(api, root, names, key === fgKey);
+      if (info) listed.push(info);
+    }
     const next = api.GetWindow(h, GW_HWNDNEXT);
     if (!hwndTruthy(next) || ptrKey(next) === ptrKey(h)) break;
     h = next;
   }
 
-  return { attachWindow: null, cursorIsForeground: false };
-}
+  const choices = uniqueAttachChoices(listed);
 
-export async function pollForegroundWindow(): Promise<ForegroundWindowInfo | null> {
-  if (process.platform !== "win32") return null;
-  try {
-    const state = await scanForegroundNative();
-    return state.attachWindow;
-  } catch (err) {
-    console.warn("[kitty] pollForegroundWindow:", err);
-    return null;
+  const empty = (cursorIsForeground: boolean, attachWindow: ForegroundWindowInfo | null) => ({
+    attachWindow,
+    cursorIsForeground,
+    choices,
+  });
+
+  if (!target.trim()) {
+    stickyHwnd = null;
+    return empty(false, null);
   }
+
+  const withBounds = (w: ListedWindow): ForegroundWindowInfo | null =>
+    w.bounds ? { processName: w.processName, title: w.title, bounds: w.bounds } : null;
+
+  const foregroundHit = listed.find((w) => w.foreground && matchesTarget(w, target));
+  if (foregroundHit?.bounds) {
+    stickyHwnd = foregroundHit.hwnd;
+    return empty(true, withBounds(foregroundHit));
+  }
+
+  if (stickyHwnd && isWindowListed(api, stickyHwnd) && !api.IsIconic(stickyHwnd)) {
+    const key = ptrKey(stickyHwnd);
+    const sticky =
+      listed.find((w) => ptrKey(w.hwnd) === key) ?? readListedWindow(api, stickyHwnd, names, false);
+    if (sticky?.bounds && matchesTarget(sticky, target)) {
+      return empty(false, withBounds(sticky));
+    }
+  }
+  stickyHwnd = null;
+
+  const any = listed.find((w) => w.bounds && matchesTarget(w, target));
+  if (any?.bounds) {
+    stickyHwnd = any.hwnd;
+    return empty(false, withBounds(any));
+  }
+
+  return empty(false, null);
 }
 
-export async function pollCursorAttachState(): Promise<CursorAttachState> {
+export async function pollCursorAttachState(targetProcessName: string): Promise<CursorAttachState> {
   if (process.platform !== "win32") {
-    return { attachWindow: null, cursorIsForeground: false };
+    return { attachWindow: null, cursorIsForeground: false, choices: [] };
   }
   try {
-    return await scanForegroundNative();
+    return await scanWindows(targetProcessName);
   } catch (err) {
     console.warn("[kitty] pollCursorAttachState:", err);
-    return { attachWindow: null, cursorIsForeground: false };
+    return { attachWindow: null, cursorIsForeground: false, choices: [] };
   }
 }

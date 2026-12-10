@@ -60,7 +60,7 @@ function zoneFillColor(zone: CalibrationZone, alpha: number): string {
 }
 
 function suggestLabel(index: number): string {
-  const presets = ["threads", "main"];
+  const presets = ["sidebar", "chatbox", "agent", "title"];
   return presets[index] ?? `zone-${index + 1}`;
 }
 
@@ -88,10 +88,9 @@ export function createCalibrationPanel(
     <aside class="calibration-sidebar">
       <h2>Panel calibration</h2>
       <p class="calibration-help">
-        Drag on the dimmed overlay to outline a zone. For the Agents window, name
-        <strong>threads</strong> (left list, same as code) and <strong>main</strong> (chat, same as editor).
-        The kitty walks the bottom of Main and climbs or jumps to the top of Threads.
-        Old IDE names still work if you draw them. Skip title or menu; those walk lines sit off the useful floor.
+        Pick the app from the tray, focus it, then drag a zone.
+        Names: <strong>sidebar</strong>, <strong>chatbox</strong>, <strong>agent</strong>.
+        <strong>title</strong> is optional and marks the top band the kitty stays off.
       </p>
       <div class="calibration-actions-top">
         <button type="button" data-remove-last>Remove last</button>
@@ -223,7 +222,7 @@ export function createCalibrationPanel(
     const b = getAttachBounds();
     if (!b) {
       window.alert(
-        "Cursor window position is not known yet. Click the Cursor IDE window, wait a second, then draw the zone again.",
+        "The selected app's window position is not known yet. Focus that app, wait a second, then draw the zone again.",
       );
       return;
     }
@@ -307,7 +306,7 @@ export function createCalibrationPanel(
     const b = getAttachBounds();
     if (!b) {
       window.alert(
-        "Cannot save: Cursor window position is unknown. Focus the Cursor IDE, wait a moment, then try Save again.",
+        "Cannot save: the selected app's window position is unknown. Focus that app, wait a moment, then try Save again.",
       );
       return;
     }
@@ -320,7 +319,7 @@ export function createCalibrationPanel(
     const missing = zones.some((z) => !z.windowRect);
     if (missing) {
       window.alert(
-        "Cannot save: some zones are still in legacy screen coordinates. Focus Cursor to resolve positions, or remove those zones.",
+        "Cannot save: some zones are still in legacy screen coordinates. Focus the selected app to resolve positions, or remove those zones.",
       );
       return;
     }

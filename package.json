@@ -2,7 +2,7 @@
   "name": "agents-kitty-monorepo",
   "version": "0.1.0",
   "private": true,
-  "description": "Agents Kitty - a desktop pet that lives on the Cursor Agents window.",
+  "description": "Agents Kitty - a desktop pet that follows a Windows app you pick.",
   "scripts": {
     "dev": "pnpm --filter agents-kitty-pet dev",
     "pet": "pnpm --filter agents-kitty-pet dev",

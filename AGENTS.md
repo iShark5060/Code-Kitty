@@ -14,9 +14,9 @@ The pet owns `ws://127.0.0.1:7879` and uses Electron single-instance lock. A sec
 
 ## Windows attach and panels
 
-Attach follows the **foreground** window only, and only when the title matches `Cursor Agents`. Win32 rects are physical pixels and must be converted with Electron `screen.screenToDipRect` before renderer math. Overlay covers the **primary** display; Agents entirely on another monitor is ignored. macOS/Linux have no attach.
+Attach follows the **foreground** window only, and only when its process name matches the one chosen in the tray. The choice is the process name, not a PID, and is stored in Electron `userData` as `attach-target.json`. Win32 rects are physical pixels and must be converted with Electron `screen.screenToDipRect` before renderer math. Overlay covers the **primary** display; a window entirely on another monitor is ignored. macOS/Linux have no attach.
 
-Named zones live in Electron `userData` as `panel-calibration.json` under the **Agents Kitty** app name. Agents-window labels: `threads` (code) and `main` (editor). IDE ids still work if drawn: `notification`, `code`, `editor`, `agent`, `terminal`, `tabs`. Overlay is click-through except while the calibration UI is open.
+Named zones live in Electron `userData` as `panel-calibration.json` under the **Agents Kitty** app name. Labels: `sidebar` (code), `chatbox` (editor), `agent`. `title` is an optional avoid band. Older names still work: `threads`, `main`, `notification`, `code`, `editor`, `terminal`, `tabs`. Overlay is click-through except while the calibration UI is open.
 
 ## Tooling
 
