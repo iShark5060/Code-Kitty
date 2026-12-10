@@ -35,13 +35,10 @@ test("bottom edges join into one walk when they share a plane", () => {
 });
 
 test("sidebar climbs are on opposite sides of its right edge", () => {
+  assert.equal(sidebarClimbXFromRight(220, "inside", CLIMB_PAST_EDGE_PX), 220 - CLIMB_PAST_EDGE_PX);
   assert.equal(
-    sidebarClimbXFromRight(220, "inside", -CLIMB_PAST_EDGE_PX),
+    sidebarClimbXFromRight(220, "outside", CLIMB_PAST_EDGE_PX),
     220 + CLIMB_PAST_EDGE_PX,
-  );
-  assert.equal(
-    sidebarClimbXFromRight(220, "outside", -CLIMB_PAST_EDGE_PX),
-    220 - CLIMB_PAST_EDGE_PX,
   );
   assert.equal(sidebarClimbSide("codeFloor", "agent"), "inside");
   assert.equal(sidebarClimbSide("agentFloor", "code"), "outside");

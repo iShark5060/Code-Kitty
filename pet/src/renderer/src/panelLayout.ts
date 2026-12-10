@@ -1,6 +1,6 @@
 import { zoneToScreenDip } from "../../shared/calibrationGeometry";
 import type { CalibrationZone, ScreenRect } from "../../shared/ipc";
-import { insetChatboxTop, joinCoplanarSpan } from "../../shared/panelEdges";
+import { insetChatboxTop, joinCoplanarSpan, sidebarClimbXFromRight } from "../../shared/panelEdges";
 import {
   isTitleZoneLabel,
   panelIdFromLabel,
@@ -431,8 +431,7 @@ export function sidebarClimbX(layout: PanelLayout, side: "inside" | "outside"): 
   const sidebar = layout.byId.get("code");
   if (!sidebar) return null;
   const right = sidebar.client.x + sidebar.client.width;
-  const past = side === "outside" ? -CLIMB_PAST_EDGE_PX : CLIMB_PAST_EDGE_PX;
-  return right + past;
+  return sidebarClimbXFromRight(right, side, CLIMB_PAST_EDGE_PX);
 }
 
 export { pickXInRanges, xRangesOutside } from "../../shared/panelEdges";
