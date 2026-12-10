@@ -105,7 +105,14 @@ export const RUN_NEXT_WEIGHTS = {
 
 export const PANEL_LAYOUT_DEFAULT_FEET_TOL_Y_PX = 14;
 export const CHATBOX_CORNER_INSET_PX = 25;
-export const CLIMB_PAST_EDGE_PX = 7;
+/** Back of the cat in SLIDE.png, in cell pixels. The sheet faces left, cell center is 40. */
+export const SLIDE_WALL_CONTACT_X = 39;
+
+export function slideWallClearancePx(scale: number): number {
+  const backFromCenter = (FRAME_W / 2 - SLIDE_WALL_CONTACT_X) * scale;
+  // Screenshot gap was 8px at scale 2, which is 4 layout px. Cell math alone would close 5.
+  return backFromCenter + 1;
+}
 export const COPLANAR_FLOOR_Y_PX = 16;
 export const SPEECH_FONT_FAMILY = '"Geist Pixel", monospace';
 export const SPEECH_FONT_WOFF2_URL = "/GeistPixel-Square.woff2";
