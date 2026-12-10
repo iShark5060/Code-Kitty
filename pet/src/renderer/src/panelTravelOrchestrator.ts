@@ -816,7 +816,7 @@ export class PanelTravelOrchestrator {
     this.climbWallX = null;
     if (canDirectClimb(approachSurface, toId)) {
       const side = sidebarClimbSide(approachSurface, toId);
-      const wall = side ? sidebarClimbX(layout, side) : null;
+      const wall = side ? sidebarClimbX(layout, side, this.deps.kitty.scale) : null;
       if (wall != null) {
         const x = Math.max(approachBounds.minX, Math.min(approachBounds.maxX, wall));
         this.launchEdgeX = x;

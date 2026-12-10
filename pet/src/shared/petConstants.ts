@@ -105,7 +105,7 @@ export const RUN_NEXT_WEIGHTS = {
 
 export const PANEL_LAYOUT_DEFAULT_FEET_TOL_Y_PX = 14;
 export const CHATBOX_CORNER_INSET_PX = 25;
-export const SIDEBAR_CLIMB_INSET_PX = 20;
+export const CLIMB_GRAB_LEFT_OF_CENTER_PX = 11;
 export const COPLANAR_FLOOR_Y_PX = 16;
 export const SPEECH_FONT_FAMILY = '"Geist Pixel", monospace';
 export const SPEECH_FONT_WOFF2_URL = "/GeistPixel-Square.woff2";

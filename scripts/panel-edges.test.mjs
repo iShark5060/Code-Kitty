@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CLIMB_GRAB_LEFT_OF_CENTER_PX } from "../pet/src/shared/petConstants.ts";
 import {
   forcesHurtLanding,
   insetChatboxTop,
@@ -33,8 +34,9 @@ test("bottom edges join into one walk when they share a plane", () => {
 });
 
 test("sidebar climbs are on opposite sides of its right edge", () => {
-  assert.equal(sidebarClimbXFromRight(220, "inside", 20), 200);
-  assert.equal(sidebarClimbXFromRight(220, "outside", 20), 240);
+  const inset = CLIMB_GRAB_LEFT_OF_CENTER_PX * 2;
+  assert.equal(sidebarClimbXFromRight(220, "inside", inset), 220 - inset);
+  assert.equal(sidebarClimbXFromRight(220, "outside", inset), 220 + inset);
   assert.equal(sidebarClimbSide("codeFloor", "agent"), "inside");
   assert.equal(sidebarClimbSide("agentFloor", "code"), "outside");
   assert.equal(sidebarClimbSide("code", "agent"), null);

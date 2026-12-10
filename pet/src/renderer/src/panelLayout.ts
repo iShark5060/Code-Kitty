@@ -11,7 +11,7 @@ import {
   CHATBOX_CORNER_INSET_PX,
   COPLANAR_FLOOR_Y_PX,
   PANEL_LAYOUT_DEFAULT_FEET_TOL_Y_PX,
-  SIDEBAR_CLIMB_INSET_PX,
+  CLIMB_GRAB_LEFT_OF_CENTER_PX,
 } from "../../shared/petConstants";
 import {
   PANEL_BLOCK_INWARD_INSET_PX,
@@ -427,11 +427,16 @@ export function locomotionBoundsForSurface(
   return joinCoplanarSpan(own, partner, COPLANAR_FLOOR_Y_PX);
 }
 
-export function sidebarClimbX(layout: PanelLayout, side: "inside" | "outside"): number | null {
+export function sidebarClimbX(
+  layout: PanelLayout,
+  side: "inside" | "outside",
+  scale: number,
+): number | null {
   const sidebar = layout.byId.get("code");
   if (!sidebar) return null;
   const right = sidebar.client.x + sidebar.client.width;
-  return sidebarClimbXFromRight(right, side, SIDEBAR_CLIMB_INSET_PX);
+  const inset = CLIMB_GRAB_LEFT_OF_CENTER_PX * scale;
+  return sidebarClimbXFromRight(right, side, inset);
 }
 
 export { pickXInRanges, xRangesOutside } from "../../shared/panelEdges";
