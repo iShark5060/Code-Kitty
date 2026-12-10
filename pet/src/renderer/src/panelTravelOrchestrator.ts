@@ -1,4 +1,4 @@
-import { jumpLaunchOnSide, jumpOffEnd } from "../../shared/panelEdges";
+import { jumpLaunchOnSide, jumpOffEnd, rangeBesideBox } from "../../shared/panelEdges";
 import { animDurationSec } from "./animations";
 import type { Animator } from "./animator";
 import type { KittyState } from "./kitty";
@@ -89,6 +89,7 @@ export class PanelTravelOrchestrator {
   private stagingGoalX = 0;
   private stripClimbSideId: "code" | "agent" | null = null;
   private climbWallX: number | null = null;
+  private chatboxJumpSide: "left" | "right" | null = null;
   private launchEdgeX = 0;
   private departEdgeX = 0;
   private visitUntil = 0;
@@ -816,11 +817,12 @@ export class PanelTravelOrchestrator {
     this.climbWallX = null;
     if (canDirectClimb(approachSurface, toId)) {
       const side = sidebarClimbSide(approachSurface, toId);
-      const wall = side ? sidebarClimbX(layout, side, this.deps.kitty.scale) : null;
+      const wall = side ? sidebarClimbX(layout, side) : null;
       if (wall != null) {
-        const x = Math.max(approachBounds.minX, Math.min(approachBounds.maxX, wall));
-        this.launchEdgeX = x;
-        this.climbWallX = x;
+        this.launchEdgeX = wall;
+        this.climbWallX = wall;
+        this.approachMinX = Math.min(this.approachMinX, wall);
+        this.approachMaxX = Math.max(this.approachMaxX, wall);
       } else {
         const seam = adjacentPanelSeamXs({
           fromMinX: approachBounds.minX,
@@ -857,27 +859,32 @@ export class PanelTravelOrchestrator {
     }
     const offEnd = jumpOffEnd(approachSurface);
     if (offEnd && usesAngledJumpArrival(approachSurface, toId)) {
-      const picked = jumpLaunchOnSide(
-        offEnd,
-        approachBounds.minX,
-        approachBounds.maxX,
-        null,
-        () => this.rnd(),
+      const side = offEnd === "either" ? (this.rnd() < 0.5 ? "left" : "right") : offEnd;
+      if (offEnd === "either") this.chatboxJumpSide = side;
+      const picked = jumpLaunchOnSide(side, approachBounds.minX, approachBounds.maxX, null, () =>
+        this.rnd(),
       );
       if (picked == null) return false;
       this.launchEdgeX = picked;
     }
     if (chatboxToAgent) {
       const chat = getPanel(layout, "editorTop");
-      const landing = chat
-        ? xRangesOutside(
-            destWalk.minX,
-            destWalk.maxX,
-            chat.client.x,
-            chat.client.x + chat.client.width,
-          )
-        : [];
-      if (landing.length === 0) return false;
+      const side = this.chatboxJumpSide;
+      const beside =
+        chat && side
+          ? rangeBesideBox(
+              xRangesOutside(
+                destWalk.minX,
+                destWalk.maxX,
+                chat.client.x,
+                chat.client.x + chat.client.width,
+              ),
+              side,
+              chat.client.x,
+              chat.client.x + chat.client.width,
+            )
+          : null;
+      if (!beside) return false;
     }
 
     const homeMid = (homeSnap.minX + homeSnap.maxX) / 2;
@@ -1170,18 +1177,22 @@ export class PanelTravelOrchestrator {
       landX = span > 4 ? ow.minX + this.rnd() * span : (ow.minX + ow.maxX) / 2;
     } else if (from === "editorTop" && (onto === "agent" || onto === "agentFloor")) {
       const source = getPanel(layout, from);
-      const picked = source
-        ? pickXInRanges(
-            xRangesOutside(
-              ow.minX,
-              ow.maxX,
+      const side = this.chatboxJumpSide;
+      const beside =
+        source && side
+          ? rangeBesideBox(
+              xRangesOutside(
+                ow.minX,
+                ow.maxX,
+                source.client.x,
+                source.client.x + source.client.width,
+              ),
+              side,
               source.client.x,
               source.client.x + source.client.width,
-            ),
-            () => this.rnd(),
-          )
-        : null;
-      if (picked != null) landX = picked;
+            )
+          : null;
+      if (beside) landX = side === "left" ? beside.maxX : beside.minX;
     } else {
       landX = this.ensureAngledGlideLateral(departX, landX, maxLat, ow.minX, ow.maxX, destMidX);
     }
@@ -1358,6 +1369,7 @@ export class PanelTravelOrchestrator {
     this.stagingOuterId = null;
     this.stripClimbSideId = null;
     this.climbWallX = null;
+    this.chatboxJumpSide = null;
   }
 
   private pickTripLocomotion(): TripLocomotion {

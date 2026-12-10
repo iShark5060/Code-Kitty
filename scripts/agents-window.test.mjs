@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  isAgentsKittyOverlay,
+  isCodeKittyOverlay,
   processNamesMatch,
   uniqueAttachChoices,
 } from "../pet/src/main/agentsWindow.ts";
@@ -18,7 +18,7 @@ test("uniqueAttachChoices keeps one row per process and prefers the foreground t
   const choices = uniqueAttachChoices([
     { processName: "T3 Code (Beta).exe", title: "behind", foreground: false },
     { processName: "T3 Code (Beta)", title: "Project / Thread", foreground: true },
-    { processName: "electron", title: "Agents Kitty", foreground: true },
+    { processName: "electron", title: "Code Kitty", foreground: true },
     { processName: "chrome", title: "GitHub" },
     { processName: "", title: "no process" },
   ]);
@@ -33,9 +33,9 @@ test("uniqueAttachChoices keeps one row per process and prefers the foreground t
   assert.equal(choices.length, 2);
 });
 
-test("isAgentsKittyOverlay matches this app, not the followed app", () => {
-  assert.equal(isAgentsKittyOverlay("electron", "Agents Kitty"), true);
-  assert.equal(isAgentsKittyOverlay("Agents Kitty", "Agents Kitty"), true);
-  assert.equal(isAgentsKittyOverlay("T3 Code (Beta)", "Project / Thread"), false);
-  assert.equal(isAgentsKittyOverlay("Cursor", "README.md - foo - Cursor"), false);
+test("isCodeKittyOverlay matches this app, not the followed app", () => {
+  assert.equal(isCodeKittyOverlay("electron", "Code Kitty"), true);
+  assert.equal(isCodeKittyOverlay("Code Kitty", "Code Kitty"), true);
+  assert.equal(isCodeKittyOverlay("T3 Code (Beta)", "Project / Thread"), false);
+  assert.equal(isCodeKittyOverlay("Cursor", "README.md - foo - Cursor"), false);
 });

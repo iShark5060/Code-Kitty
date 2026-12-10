@@ -1,5 +1,5 @@
 import type { Menu, MenuItemConstructorOptions, NativeImage, Tray } from "electron";
-import { processNamesMatch, type AttachChoice } from "./agentsWindow";
+import { CODE_KITTY_WINDOW_TITLE, processNamesMatch, type AttachChoice } from "./agentsWindow";
 import { getElectron } from "./electronApi";
 
 export interface TrayFollowState {
@@ -34,7 +34,7 @@ export function createTray(
 ): TrayController {
   const { Menu, Tray: TrayCtor } = getElectron();
   const tray: Tray = new TrayCtor(icon);
-  tray.setToolTip("Agents Kitty");
+  tray.setToolTip(CODE_KITTY_WINDOW_TITLE);
 
   let cached: readonly AttachChoice[] = [];
   let choiceKey = "";

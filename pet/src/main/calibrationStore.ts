@@ -3,7 +3,7 @@ import path from "node:path";
 import { isValidZoneColor } from "../shared/calibrationColors";
 import type { CalibrationFile } from "../shared/ipc";
 import { CALIBRATION_FILE_NAME } from "../shared/petConstants";
-import { getElectron } from "./electronApi";
+import { userDataFile } from "./userDataFile";
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -33,7 +33,7 @@ function isCalibrationZone(z: unknown): boolean {
 }
 
 function defaultPath(): string {
-  return path.join(getElectron().app.getPath("userData"), CALIBRATION_FILE_NAME);
+  return userDataFile(CALIBRATION_FILE_NAME);
 }
 
 function isCalibrationFile(v: unknown): v is CalibrationFile {

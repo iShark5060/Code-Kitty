@@ -7,13 +7,13 @@ import {
   WIN32_Z_ORDER_SCAN_MAX_STEPS,
 } from "../shared/petConstants";
 import {
-  isAgentsKittyOverlay,
+  isCodeKittyOverlay,
   processNamesMatch,
   uniqueAttachChoices,
   type AttachChoice,
 } from "./agentsWindow";
 
-export { isAgentsKittyOverlay } from "./agentsWindow";
+export { isCodeKittyOverlay } from "./agentsWindow";
 export type { AttachChoice } from "./agentsWindow";
 
 const execFileAsync = promisify(execFile) as (
@@ -198,7 +198,7 @@ function readListedWindow(
   if (!isWindowListed(api, hwnd)) return null;
   const title = getWindowTitle(api, hwnd);
   const processName = names.get(pidOf(api, hwnd)) ?? "";
-  if (isAgentsKittyOverlay(processName, title)) return null;
+  if (isCodeKittyOverlay(processName, title)) return null;
 
   let bounds: ListedWindow["bounds"] = null;
   if (!api.IsIconic(hwnd)) {
@@ -218,7 +218,7 @@ function readListedWindow(
 }
 
 function matchesTarget(info: { processName: string; title: string }, target: string): boolean {
-  if (isAgentsKittyOverlay(info.processName, info.title)) return false;
+  if (isCodeKittyOverlay(info.processName, info.title)) return false;
   return processNamesMatch(info.processName, target);
 }
 

@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ATTACH_TARGET_FILE_NAME } from "../shared/petConstants";
-import { getElectron } from "./electronApi";
+import { userDataFile } from "./userDataFile";
 
 function filePath(): string {
-  return path.join(getElectron().app.getPath("userData"), ATTACH_TARGET_FILE_NAME);
+  return userDataFile(ATTACH_TARGET_FILE_NAME);
 }
 
 export function readAttachTarget(): string {

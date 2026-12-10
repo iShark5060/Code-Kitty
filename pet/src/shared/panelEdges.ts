@@ -75,6 +75,22 @@ export function isAgentChatboxJump(from: PanelId, to: PanelId): boolean {
 
 export type JumpOffEnd = "left" | "right" | "either";
 
+export function rangeBesideBox(
+  ranges: readonly { minX: number; maxX: number }[],
+  side: "left" | "right",
+  boxMin: number,
+  boxMax: number,
+): { minX: number; maxX: number } | null {
+  const split = side === "left" ? boxMin : boxMax;
+  const matches = ranges.filter((range) =>
+    side === "left" ? range.maxX <= split + 0.5 : range.minX >= split - 0.5,
+  );
+  if (matches.length === 0) return null;
+  return side === "left"
+    ? matches.reduce((best, range) => (range.maxX > best.maxX ? range : best))
+    : matches.reduce((best, range) => (range.minX < best.minX ? range : best));
+}
+
 export function jumpOffEnd(from: PanelId): JumpOffEnd | null {
   if (from === "agent") return "left";
   if (from === "code") return "right";

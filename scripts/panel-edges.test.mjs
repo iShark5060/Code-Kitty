@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLIMB_GRAB_LEFT_OF_CENTER_PX } from "../pet/src/shared/petConstants.ts";
+import { CLIMB_PAST_EDGE_PX } from "../pet/src/shared/petConstants.ts";
 import {
   forcesHurtLanding,
   insetChatboxTop,
@@ -9,6 +9,7 @@ import {
   jumpLaunchOnSide,
   jumpOffEnd,
   landsAnywhereOnDest,
+  rangeBesideBox,
   sidebarClimbSide,
   sidebarClimbXFromRight,
   xRangesOutside,
@@ -34,9 +35,14 @@ test("bottom edges join into one walk when they share a plane", () => {
 });
 
 test("sidebar climbs are on opposite sides of its right edge", () => {
-  const inset = CLIMB_GRAB_LEFT_OF_CENTER_PX * 2;
-  assert.equal(sidebarClimbXFromRight(220, "inside", inset), 220 - inset);
-  assert.equal(sidebarClimbXFromRight(220, "outside", inset), 220 + inset);
+  assert.equal(
+    sidebarClimbXFromRight(220, "inside", -CLIMB_PAST_EDGE_PX),
+    220 + CLIMB_PAST_EDGE_PX,
+  );
+  assert.equal(
+    sidebarClimbXFromRight(220, "outside", -CLIMB_PAST_EDGE_PX),
+    220 - CLIMB_PAST_EDGE_PX,
+  );
   assert.equal(sidebarClimbSide("codeFloor", "agent"), "inside");
   assert.equal(sidebarClimbSide("agentFloor", "code"), "outside");
   assert.equal(sidebarClimbSide("code", "agent"), null);
@@ -69,6 +75,16 @@ test("jumps leave agent on the left, sidebar on the right, and chatbox on either
     jumpLaunchOnSide("left", 200, 800, null, () => 0.5),
     200,
   );
+});
+
+test("a chatbox jump lands on the same side it left from", () => {
+  const open = xRangesOutside(0, 400, 100, 220);
+  const right = rangeBesideBox(open, "right", 100, 220);
+  const left = rangeBesideBox(open, "left", 100, 220);
+  assert.deepEqual(right, { minX: 220, maxX: 400 });
+  assert.deepEqual(left, { minX: 0, maxX: 100 });
+  assert.equal(right && right.minX, 220);
+  assert.equal(left && left.maxX, 100);
 });
 
 test("xRangesOutside keeps only the part of an edge that misses the other box", () => {

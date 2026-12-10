@@ -8,7 +8,8 @@ import {
 } from "../shared/petConstants";
 import { readCalibration, writeCalibration } from "./calibrationStore";
 import { readAttachTarget, writeAttachTarget } from "./attachTargetStore";
-import { isAgentsKittyOverlay, pollCursorAttachState } from "./cursorAttach";
+import { CODE_KITTY_WINDOW_TITLE } from "./agentsWindow";
+import { isCodeKittyOverlay, pollCursorAttachState } from "./cursorAttach";
 import { bootstrapElectron, getElectron } from "./electronApi";
 import { isProcessStdioWritable } from "./stdioConsoleGuard";
 import { startIpcServer, stopIpcServer } from "./ipcServer";
@@ -97,7 +98,7 @@ function createWindow(): BrowserWindow {
   const { x, y, width, height } = display.bounds;
 
   const win = new BrowserWindow({
-    title: "Agents Kitty",
+    title: CODE_KITTY_WINDOW_TITLE,
     x,
     y,
     width,
@@ -200,7 +201,7 @@ async function tickForegroundAttach(): Promise<void> {
     if (followState.followCursorWindow) {
       const win = state.attachWindow;
       cursorForeground = state.cursorIsForeground;
-      if (win && !isAgentsKittyOverlay(win.processName, win.title)) {
+      if (win && !isCodeKittyOverlay(win.processName, win.title)) {
         attach = physicalRectToDip(win.bounds);
       }
     }
@@ -253,7 +254,7 @@ function getTrayIcon(): Electron.NativeImage {
 
 function registerKittyMain(): void {
   const { app, ipcMain, screen } = getElectron();
-  app.setName("Agents Kitty");
+  app.setName(CODE_KITTY_WINDOW_TITLE);
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;

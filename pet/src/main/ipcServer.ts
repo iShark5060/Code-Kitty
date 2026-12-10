@@ -39,7 +39,7 @@ export function startIpcServer({ port, onMessage }: IpcServerOptions): void {
       console.error("[kitty] client error", err);
     });
 
-    ws.send(JSON.stringify({ type: "hello", name: "agents-kitty", version: PET_WS_HELLO_VERSION }));
+    ws.send(JSON.stringify({ type: "hello", name: "code-kitty", version: PET_WS_HELLO_VERSION }));
   });
 
   wss.on("error", (err: NodeJS.ErrnoException | Error) => {

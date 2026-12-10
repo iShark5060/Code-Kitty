@@ -1,6 +1,6 @@
 import { zoneToScreenDip } from "../../shared/calibrationGeometry";
 import type { CalibrationZone, ScreenRect } from "../../shared/ipc";
-import { insetChatboxTop, joinCoplanarSpan, sidebarClimbXFromRight } from "../../shared/panelEdges";
+import { insetChatboxTop, joinCoplanarSpan } from "../../shared/panelEdges";
 import {
   isTitleZoneLabel,
   panelIdFromLabel,
@@ -11,7 +11,7 @@ import {
   CHATBOX_CORNER_INSET_PX,
   COPLANAR_FLOOR_Y_PX,
   PANEL_LAYOUT_DEFAULT_FEET_TOL_Y_PX,
-  CLIMB_GRAB_LEFT_OF_CENTER_PX,
+  CLIMB_PAST_EDGE_PX,
 } from "../../shared/petConstants";
 import {
   PANEL_BLOCK_INWARD_INSET_PX,
@@ -427,16 +427,12 @@ export function locomotionBoundsForSurface(
   return joinCoplanarSpan(own, partner, COPLANAR_FLOOR_Y_PX);
 }
 
-export function sidebarClimbX(
-  layout: PanelLayout,
-  side: "inside" | "outside",
-  scale: number,
-): number | null {
+export function sidebarClimbX(layout: PanelLayout, side: "inside" | "outside"): number | null {
   const sidebar = layout.byId.get("code");
   if (!sidebar) return null;
   const right = sidebar.client.x + sidebar.client.width;
-  const inset = CLIMB_GRAB_LEFT_OF_CENTER_PX * scale;
-  return sidebarClimbXFromRight(right, side, inset);
+  const past = side === "outside" ? -CLIMB_PAST_EDGE_PX : CLIMB_PAST_EDGE_PX;
+  return right + past;
 }
 
 export { pickXInRanges, xRangesOutside } from "../../shared/panelEdges";

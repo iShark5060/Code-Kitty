@@ -5,7 +5,7 @@ const ignorableStdioCodes = new Set([
   "ERR_STREAM_DESTROYED",
 ]);
 
-const STREAM_GUARDED = Symbol.for("agents-kitty.stdioGuarded");
+const STREAM_GUARDED = Symbol.for("code-kitty.stdioGuarded");
 
 let stdioBroken = false;
 let installed = false;

@@ -1,4 +1,4 @@
-export const AGENTS_KITTY_WINDOW_TITLE = "Agents Kitty";
+export const CODE_KITTY_WINDOW_TITLE = "Code Kitty";
 
 export interface AttachChoice {
   processName: string;
@@ -18,11 +18,11 @@ export function processNamesMatch(actual: string, target: string): boolean {
   return normalizeProcessName(actual) === want;
 }
 
-export function isAgentsKittyOverlay(processName: string, title: string): boolean {
+export function isCodeKittyOverlay(processName: string, title: string): boolean {
   const n = processName.trim().toLowerCase();
   const tl = title.trim().toLowerCase();
-  if (tl === "agents kitty") return true;
-  if (n.includes("electron") && tl.includes("agents kitty")) return true;
+  if (tl === "code kitty") return true;
+  if (n.includes("electron") && tl.includes("code kitty")) return true;
   return false;
 }
 
@@ -31,7 +31,7 @@ export function uniqueAttachChoices(
 ): AttachChoice[] {
   const byKey = new Map<string, AttachChoice & { foreground: boolean }>();
   for (const w of windows) {
-    if (isAgentsKittyOverlay(w.processName, w.title)) continue;
+    if (isCodeKittyOverlay(w.processName, w.title)) continue;
     const key = normalizeProcessName(w.processName);
     if (!key) continue;
     const displayName = w.processName.trim().replace(/\.exe$/i, "");
