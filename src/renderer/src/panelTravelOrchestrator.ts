@@ -1,4 +1,12 @@
-import { jumpLaunchOnSide, jumpOffEnd, rangeBesideBox } from "../../shared/panelEdges";
+import {
+  ascentArcY,
+  chatboxJumpSide,
+  chatboxLandingX,
+  clearancePastBorder,
+  jumpLaunchOnSide,
+  jumpOffEnd,
+  rangeBesideBox,
+} from "../../shared/panelEdges";
 import { animDurationSec } from "./animations";
 import type { Animator } from "./animator";
 import type { KittyState } from "./kitty";
@@ -49,7 +57,6 @@ import {
   getPanel,
   innerEdgePanelTopTowardCenterStack,
   locomotionBoundsForSurface,
-  pickXInRanges,
   sidebarClimbX,
   xRangesOutside,
   launchEdgeStripThirdInnerTowardCenterStack,
@@ -355,7 +362,10 @@ export class PanelTravelOrchestrator {
         this.glideElapsed += dt;
         const ga = Math.min(1, this.glideElapsed / this.glideDuration);
         kitty.x = this.glideFromX + (this.glideToX - this.glideFromX) * ga;
-        kitty.y = this.glideFromY + (this.glideToY - this.glideFromY) * ga;
+        kitty.y =
+          this.glideToY < this.glideFromY
+            ? ascentArcY(this.glideFromY, this.glideToY, ga)
+            : this.glideFromY + (this.glideToY - this.glideFromY) * ga;
         kitty.vx = 0;
         if (ga >= 1) {
           animator.clearFramePin();
@@ -839,52 +849,59 @@ export class PanelTravelOrchestrator {
     }
 
     const agentFloorToChatbox = approachSurface === "agentFloor" && toId === "editorTop";
-    const chatboxToAgent =
-      approachSurface === "editorTop" && (toId === "agent" || toId === "agentFloor");
     if (agentFloorToChatbox) {
       const block = getPanel(layout, toId);
-      const picked = block
-        ? pickXInRanges(
-            xRangesOutside(
-              approachBounds.minX,
-              approachBounds.maxX,
-              block.client.x,
-              block.client.x + block.client.width,
+      if (block) {
+        const side = chatboxJumpSide(
+          block.client.x,
+          block.client.x + block.client.width,
+          approachBounds.minX,
+          approachBounds.maxX,
+          () => this.rnd(),
+        );
+        this.chatboxJumpSide = side;
+        const open = rangeBesideBox(
+          xRangesOutside(
+            approachBounds.minX,
+            approachBounds.maxX,
+            block.client.x,
+            block.client.x + block.client.width,
+          ),
+          side,
+          block.client.x,
+          block.client.x + block.client.width,
+        );
+        if (open) {
+          const border = side === "left" ? open.maxX : open.minX;
+          const clearPx = Math.max(
+            lateralPxForAngleDeg(
+              Math.abs(this.approachFloorY - this.visitFloorY),
+              DESCEND_TRAVERSE_ANGLE_DEG,
             ),
-            () => this.rnd(),
-          )
-        : null;
-      if (picked == null) return false;
-      this.launchEdgeX = picked;
+            ANGLED_GLIDE_MIN_LATERAL_PX,
+          );
+          this.launchEdgeX = clearancePastBorder(border, side, open.minX, open.maxX, clearPx);
+        }
+      }
     }
     const offEnd = jumpOffEnd(approachSurface);
     if (offEnd && usesAngledJumpArrival(approachSurface, toId)) {
-      const side = offEnd === "either" ? (this.rnd() < 0.5 ? "left" : "right") : offEnd;
+      const side =
+        offEnd === "either"
+          ? chatboxJumpSide(
+              approachBounds.minX,
+              approachBounds.maxX,
+              destWalk.minX,
+              destWalk.maxX,
+              () => this.rnd(),
+            )
+          : offEnd;
       if (offEnd === "either") this.chatboxJumpSide = side;
       const picked = jumpLaunchOnSide(side, approachBounds.minX, approachBounds.maxX, null, () =>
         this.rnd(),
       );
       if (picked == null) return false;
       this.launchEdgeX = picked;
-    }
-    if (chatboxToAgent) {
-      const chat = getPanel(layout, "editorTop");
-      const side = this.chatboxJumpSide;
-      const beside =
-        chat && side
-          ? rangeBesideBox(
-              xRangesOutside(
-                destWalk.minX,
-                destWalk.maxX,
-                chat.client.x,
-                chat.client.x + chat.client.width,
-              ),
-              side,
-              chat.client.x,
-              chat.client.x + chat.client.width,
-            )
-          : null;
-      if (!beside) return false;
     }
 
     const homeMid = (homeSnap.minX + homeSnap.maxX) / 2;
@@ -1175,24 +1192,30 @@ export class PanelTravelOrchestrator {
     if (landsAnywhereOnDest(from, onto)) {
       const span = ow.maxX - ow.minX;
       landX = span > 4 ? ow.minX + this.rnd() * span : (ow.minX + ow.maxX) / 2;
-    } else if (from === "editorTop" && (onto === "agent" || onto === "agentFloor")) {
+    } else if (from === "editorTop" && onto === "agentFloor") {
       const source = getPanel(layout, from);
       const side = this.chatboxJumpSide;
-      const beside =
-        source && side
-          ? rangeBesideBox(
-              xRangesOutside(
-                ow.minX,
-                ow.maxX,
-                source.client.x,
-                source.client.x + source.client.width,
-              ),
-              side,
-              source.client.x,
-              source.client.x + source.client.width,
-            )
-          : null;
-      if (beside) landX = side === "left" ? beside.maxX : beside.minX;
+      if (source && side) {
+        const clearPx = Math.max(
+          lateralPxForAngleDeg(dropPx, DESCEND_TRAVERSE_ANGLE_DEG),
+          ANGLED_GLIDE_MIN_LATERAL_PX,
+        );
+        const open = rangeBesideBox(
+          xRangesOutside(ow.minX, ow.maxX, source.client.x, source.client.x + source.client.width),
+          side,
+          source.client.x,
+          source.client.x + source.client.width,
+        );
+        landX = chatboxLandingX(
+          departX,
+          side,
+          ow.minX,
+          ow.maxX,
+          clearPx,
+          open,
+          ANGLED_GLIDE_MIN_LATERAL_PX,
+        );
+      }
     } else {
       landX = this.ensureAngledGlideLateral(departX, landX, maxLat, ow.minX, ow.maxX, destMidX);
     }
@@ -1220,10 +1243,12 @@ export class PanelTravelOrchestrator {
     this.phase = "outboundArrivalKick";
     animator.clearFramePin();
     const dj = this.descentJumpClip();
+    const rising = this.glideToY < this.approachFloorY;
     animator.play(dj, {
       restart: true,
       onEnd: () => {
-        animator.pinToLastFrame(dj);
+        if (rising) animator.pinToFrame(dj, 1);
+        else animator.pinToLastFrame(dj);
         this.glideFromX = kitty.x;
         this.glideFromY = kitty.y;
         this.phase = "outboundArrivalGlide";

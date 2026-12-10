@@ -1,4 +1,4 @@
-import { isAgentChatboxJump } from "../../shared/panelEdges";
+import { CHATBOX_JUMP_TO, isAgentChatboxJump } from "../../shared/panelEdges";
 import { LANDING_HURT_MIN_DROP_PX } from "./moveset";
 import type { PanelId } from "./panelLayout";
 
@@ -19,7 +19,7 @@ export const CAN_MOVE_TO: Record<PanelId, PanelId[]> = {
   agentFloor: ["codeFloor", "code", "editorTop"],
   tabs: ["agent", "code", "notification"],
   editor: ["code", "agent", "notification"],
-  editorTop: ["agent", "agentFloor"],
+  editorTop: [...CHATBOX_JUMP_TO],
   terminal: ["notification", "agent", "code"],
 };
 

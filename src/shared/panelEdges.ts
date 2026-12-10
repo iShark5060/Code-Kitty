@@ -16,24 +16,6 @@ export function xRangesOutside(
   return parts.filter((part) => part.maxX > part.minX + 4);
 }
 
-export function pickXInRanges(
-  ranges: readonly { minX: number; maxX: number }[],
-  rnd: () => number,
-): number | null {
-  const usable = ranges.filter((range) => range.maxX > range.minX);
-  if (usable.length === 0) return null;
-  const total = usable.reduce((sum, range) => sum + (range.maxX - range.minX), 0);
-  if (total <= 0) return null;
-  let cursor = rnd() * total;
-  for (const range of usable) {
-    const width = range.maxX - range.minX;
-    if (cursor <= width) return range.minX + cursor;
-    cursor -= width;
-  }
-  const last = usable[usable.length - 1]!;
-  return (last.minX + last.maxX) / 2;
-}
-
 export function sidebarClimbXFromRight(
   right: number,
   side: "inside" | "outside",
@@ -68,6 +50,8 @@ export function joinCoplanarSpan<T extends { minX: number; maxX: number; floorY:
   };
 }
 
+export const CHATBOX_JUMP_TO = ["agentFloor"] as const satisfies readonly PanelId[];
+
 export function isAgentChatboxJump(from: PanelId, to: PanelId): boolean {
   const agentEdge = (id: PanelId): boolean => id === "agent" || id === "agentFloor";
   return (agentEdge(from) && to === "editorTop") || (from === "editorTop" && agentEdge(to));
@@ -89,6 +73,57 @@ export function rangeBesideBox(
   return side === "left"
     ? matches.reduce((best, range) => (range.maxX > best.maxX ? range : best))
     : matches.reduce((best, range) => (range.minX < best.minX ? range : best));
+}
+
+export function chatboxJumpSide(
+  chatMin: number,
+  chatMax: number,
+  destMin: number,
+  destMax: number,
+  rnd: () => number,
+): "left" | "right" {
+  const pastLeft = Math.min(chatMin, chatMax) - Math.min(destMin, destMax);
+  const pastRight = Math.max(destMin, destMax) - Math.max(chatMin, chatMax);
+  if (pastLeft > pastRight + 4) return "left";
+  if (pastRight > pastLeft + 4) return "right";
+  return rnd() < 0.5 ? "left" : "right";
+}
+
+export function clearancePastBorder(
+  borderX: number,
+  side: "left" | "right",
+  bandMin: number,
+  bandMax: number,
+  clearPx: number,
+): number {
+  const dir = side === "left" ? -1 : 1;
+  const lo = Math.min(bandMin, bandMax);
+  const hi = Math.max(bandMin, bandMax);
+  return Math.max(lo, Math.min(hi, borderX + dir * clearPx));
+}
+
+export function chatboxLandingX(
+  departX: number,
+  side: "left" | "right",
+  bandMin: number,
+  bandMax: number,
+  clearPx: number,
+  open: { minX: number; maxX: number } | null,
+  minPastBorderPx: number,
+): number {
+  let landX = clearancePastBorder(departX, side, bandMin, bandMax, clearPx);
+  if (!open) return landX;
+  const border = side === "left" ? open.maxX : open.minX;
+  const pastBorder = clearancePastBorder(border, side, open.minX, open.maxX, minPastBorderPx);
+  landX = side === "left" ? Math.min(landX, pastBorder) : Math.max(landX, pastBorder);
+  return Math.max(open.minX, Math.min(open.maxX, landX));
+}
+
+export function ascentArcY(fromY: number, toY: number, u: number): number {
+  const t = Math.min(1, Math.max(0, u));
+  const base = fromY + (toY - fromY) * t;
+  const lift = Math.sin(t * Math.PI) * Math.max(24, Math.abs(toY - fromY) * 0.35);
+  return base - lift;
 }
 
 export function jumpOffEnd(from: PanelId): JumpOffEnd | null {

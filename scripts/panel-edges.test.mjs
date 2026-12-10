@@ -3,6 +3,11 @@ import test from "node:test";
 import { CLIMB_PAST_EDGE_PX } from "../src/shared/petConstants.ts";
 import {
   forcesHurtLanding,
+  CHATBOX_JUMP_TO,
+  ascentArcY,
+  chatboxJumpSide,
+  chatboxLandingX,
+  clearancePastBorder,
   insetChatboxTop,
   isAgentChatboxJump,
   joinCoplanarSpan,
@@ -74,6 +79,51 @@ test("jumps leave agent on the left, sidebar on the right, and chatbox on either
   );
 });
 
+test("chatbox jumps leave toward the side the destination extends past", () => {
+  assert.equal(
+    chatboxJumpSide(400, 900, 900, 1400, () => 0),
+    "right",
+  );
+  assert.equal(
+    chatboxJumpSide(400, 900, 100, 400, () => 1),
+    "left",
+  );
+  assert.equal(
+    chatboxJumpSide(400, 900, 380, 1100, () => 0),
+    "right",
+  );
+  assert.equal(
+    chatboxJumpSide(400, 900, 200, 700, () => 0.9),
+    "left",
+  );
+  assert.equal(
+    chatboxJumpSide(400, 900, 400, 900, () => 0),
+    "left",
+  );
+  assert.equal(
+    chatboxJumpSide(400, 900, 400, 900, () => 0.9),
+    "right",
+  );
+});
+
+test("a chatbox landing clears the border instead of sitting on it", () => {
+  const open = { minX: 920, maxX: 1400 };
+  const landed = chatboxLandingX(895, "right", 200, 1400, 38, open, 14);
+  assert.ok(landed >= 920 + 14);
+  assert.ok(landed <= 1400);
+  const above = chatboxLandingX(895, "right", 500, 900, 38, null, 14);
+  assert.equal(above, 900);
+  assert.equal(clearancePastBorder(920, "right", 920, 1400, 38), 958);
+  assert.equal(clearancePastBorder(520, "left", 200, 520, 38), 482);
+});
+
+test("an upward jump arcs above the straight line and meets both ledges", () => {
+  assert.equal(ascentArcY(400, 200, 0), 400);
+  assert.equal(ascentArcY(400, 200, 1), 200);
+  const mid = ascentArcY(400, 200, 0.5);
+  assert.ok(mid < 300);
+});
+
 test("a chatbox jump lands on the same side it left from", () => {
   const open = xRangesOutside(0, 400, 100, 220);
   const right = rangeBesideBox(open, "right", 100, 220);
@@ -90,6 +140,10 @@ test("xRangesOutside keeps only the part of an edge that misses the other box", 
     { minX: 300, maxX: 400 },
   ]);
   assert.deepEqual(xRangesOutside(100, 200, 0, 400), []);
+});
+
+test("chatbox only jumps down onto the agent bottom", () => {
+  assert.deepEqual(CHATBOX_JUMP_TO, ["agentFloor"]);
 });
 
 test("travel rules match the drawn edges", () => {

@@ -124,9 +124,10 @@ export class Animator {
     }
   }
 
-  pinToLastFrame(name: AnimationName): void {
+  pinToFrame(name: AnimationName, index: number): void {
     const spec = ANIMATIONS[name];
-    this.pinFrame = { name, index: spec.frames - 1 };
+    const frame = Math.max(0, Math.min(spec.frames - 1, Math.floor(index)));
+    this.pinFrame = { name, index: frame };
     this.current = {
       name,
       spec,
@@ -134,6 +135,10 @@ export class Animator {
       onEnd: undefined,
       endNotified: true,
     };
+  }
+
+  pinToLastFrame(name: AnimationName): void {
+    this.pinToFrame(name, ANIMATIONS[name].frames - 1);
   }
 
   clearFramePin(): void {

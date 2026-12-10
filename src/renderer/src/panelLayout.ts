@@ -434,7 +434,7 @@ export function sidebarClimbX(layout: PanelLayout, side: "inside" | "outside"): 
   return sidebarClimbXFromRight(right, side, CLIMB_PAST_EDGE_PX);
 }
 
-export { pickXInRanges, xRangesOutside } from "../../shared/panelEdges";
+export { xRangesOutside } from "../../shared/panelEdges";
 
 const HOME_SURFACE_ORDER: readonly PanelId[] = [
   "codeFloor",
