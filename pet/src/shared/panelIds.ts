@@ -1,9 +1,11 @@
 export type PanelId =
   | "notification"
   | "code"
+  | "codeFloor"
   | "editor"
   | "editorTop"
   | "agent"
+  | "agentFloor"
   | "terminal"
   | "tabs";
 
@@ -14,7 +16,7 @@ const LABEL_TO_ID: Record<string, PanelId> = {
   sidebar: "code",
   editor: "editor",
   main: "editor",
-  chatbox: "editor",
+  chatbox: "editorTop",
   agent: "agent",
   "agent window": "agent",
   terminal: "terminal",
@@ -34,7 +36,7 @@ export function isTitleZoneLabel(label: string): boolean {
 }
 
 export function panelWalksOnBottom(id: PanelId): boolean {
-  return id === "editor";
+  return id === "editor" || id === "codeFloor" || id === "agentFloor";
 }
 
 export function adjacentPanelSeamXs(input: {

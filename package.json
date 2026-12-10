@@ -10,7 +10,7 @@
     "pet:start": "pnpm --filter agents-kitty-pet start",
     "install-plugin": "node scripts/install-plugin.mjs",
     "validate": "node run-quality-checks.mjs",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/stdio-console-guard.test.mjs scripts/agents-window.test.mjs scripts/ping-pet.test.mjs scripts/launch-pet.test.mjs scripts/panel-ids.test.mjs scripts/panel-seam.test.mjs",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/stdio-console-guard.test.mjs scripts/agents-window.test.mjs scripts/ping-pet.test.mjs scripts/launch-pet.test.mjs scripts/panel-ids.test.mjs scripts/panel-seam.test.mjs scripts/panel-edges.test.mjs",
     "check-format": "oxfmt --check .",
     "format": "oxfmt --write .",
     "lint": "oxlint .",

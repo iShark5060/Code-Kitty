@@ -47,4 +47,4 @@ Win32 rects are physical pixels; the pet converts them with Electron `screen.scr
 
 ## Calibration
 
-Tray → **Calibrate panel zones…**. Draw `sidebar`, `chatbox`, and `agent`. `title` is optional and marks the top band to stay off. Those names use the existing walk loops: sidebar is the left ledge, chatbox is the floor, agent is the agent panel. Older names `threads`, `main`, `code`, `editor`, `terminal`, and `tabs` still work. Rects save under Electron userData (`Agents Kitty`).
+Tray → **Calibrate panel zones…**. Draw `sidebar`, `chatbox`, and `agent`. `title` is optional and marks the top band to stay off. Sidebar and agent are walked on the top outside edge and the bottom inside edge. Chatbox is walked on the top outside edge, 25px in from the corners. Rects save under Electron userData (`Agents Kitty`).

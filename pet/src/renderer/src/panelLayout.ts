@@ -1,12 +1,18 @@
 import { zoneToScreenDip } from "../../shared/calibrationGeometry";
 import type { CalibrationZone, ScreenRect } from "../../shared/ipc";
+import { insetChatboxTop, joinCoplanarSpan, sidebarClimbXFromRight } from "../../shared/panelEdges";
 import {
   isTitleZoneLabel,
   panelIdFromLabel,
   panelWalksOnBottom,
   type PanelId,
 } from "../../shared/panelIds";
-import { PANEL_LAYOUT_DEFAULT_FEET_TOL_Y_PX } from "../../shared/petConstants";
+import {
+  CHATBOX_CORNER_INSET_PX,
+  COPLANAR_FLOOR_Y_PX,
+  PANEL_LAYOUT_DEFAULT_FEET_TOL_Y_PX,
+  SIDEBAR_CLIMB_INSET_PX,
+} from "../../shared/petConstants";
 import {
   PANEL_BLOCK_INWARD_INSET_PX,
   PANEL_OUTER_EDGE_EPS_PX,
@@ -98,7 +104,15 @@ export function buildPanelLayout(
     });
   }
 
-  // ponytail: IDE graphs still list notification/terminal/tabs; skip them if undrawn. Agents only needs code+editor.
+  const addFloor = (from: PanelId, floor: PanelId): void => {
+    const z = byId.get(from);
+    if (!z || byId.has(floor)) return;
+    byId.set(floor, { ...z, id: floor });
+  };
+  addFloor("code", "codeFloor");
+  addFloor("agent", "agentFloor");
+
+  // ponytail: IDE graphs still list notification/terminal/tabs; skip them if undrawn.
   if (byId.size === 0) return null;
 
   return { byId, title };
@@ -330,7 +344,16 @@ export function resolveSurfaceAtFeet(
   }
   if (stripOn && strip) return "notification";
 
-  const order: PanelId[] = ["code", "agent", "tabs", "editorTop", "editor", "terminal"];
+  const order: PanelId[] = [
+    "codeFloor",
+    "agentFloor",
+    "code",
+    "agent",
+    "tabs",
+    "editorTop",
+    "editor",
+    "terminal",
+  ];
   for (const id of order) {
     const wb = walkBoundsForSurface(layout, id, strip, viewportWidth);
     if (wb && feetOnHorizontalBand(x, feetY, wb, tolY)) return id;
@@ -364,16 +387,74 @@ export function walkBoundsForSurface(
   if (surface === "notification") {
     return strip ? { ...strip } : null;
   }
-  if (layout.title && (surface === "code" || surface === "agent" || surface === "tabs")) {
-    const tb = titleWalkBand(layout, viewportWidth);
-    if (tb) return tb;
-  }
   const z = layout.byId.get(surface);
   if (!z) return null;
+  if (surface === "editorTop") {
+    const top = inwardWalkBoundsOnPanelTop(z.client, viewportWidth);
+    const inset = insetChatboxTop(
+      z.client.x,
+      z.client.width,
+      top.minX,
+      top.maxX,
+      CHATBOX_CORNER_INSET_PX,
+    );
+    return inset ? { ...inset, floorY: top.floorY } : top;
+  }
   if (panelWalksOnBottom(surface)) {
     return inwardWalkBoundsOnPanelBottom(z.client, viewportWidth);
   }
   return inwardWalkBoundsOnPanelTop(z.client, viewportWidth);
+}
+
+const COPLANAR_PARTNER: Partial<Record<PanelId, PanelId>> = {
+  code: "agent",
+  agent: "code",
+  codeFloor: "agentFloor",
+  agentFloor: "codeFloor",
+};
+
+export function locomotionBoundsForSurface(
+  layout: PanelLayout,
+  surface: PanelId,
+  strip: { minX: number; maxX: number; floorY: number } | null,
+  viewportWidth: number,
+): { minX: number; maxX: number; floorY: number } | null {
+  const own = walkBoundsForSurface(layout, surface, strip, viewportWidth);
+  if (!own) return null;
+  const partnerId = COPLANAR_PARTNER[surface];
+  if (!partnerId) return own;
+  const partner = walkBoundsForSurface(layout, partnerId, strip, viewportWidth);
+  return joinCoplanarSpan(own, partner, COPLANAR_FLOOR_Y_PX);
+}
+
+export function sidebarClimbX(layout: PanelLayout, side: "inside" | "outside"): number | null {
+  const sidebar = layout.byId.get("code");
+  if (!sidebar) return null;
+  const right = sidebar.client.x + sidebar.client.width;
+  return sidebarClimbXFromRight(right, side, SIDEBAR_CLIMB_INSET_PX);
+}
+
+export { pickXInRanges, xRangesOutside } from "../../shared/panelEdges";
+
+const HOME_SURFACE_ORDER: readonly PanelId[] = [
+  "codeFloor",
+  "agentFloor",
+  "editorTop",
+  "code",
+  "agent",
+  "editor",
+];
+
+export function preferredHomeBounds(
+  layout: PanelLayout,
+  strip: { minX: number; maxX: number; floorY: number } | null,
+  viewportWidth: number,
+): { minX: number; maxX: number; floorY: number } | null {
+  for (const id of HOME_SURFACE_ORDER) {
+    const bounds = locomotionBoundsForSurface(layout, id, strip, viewportWidth);
+    if (bounds) return bounds;
+  }
+  return null;
 }
 
 export function inwardWalkBoundsOnPanelTop(

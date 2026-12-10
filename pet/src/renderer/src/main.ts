@@ -19,6 +19,8 @@ import { createKitty } from "./kitty";
 import {
   buildPanelLayout,
   notificationStripWander,
+  locomotionBoundsForSurface,
+  preferredHomeBounds,
   resolveSurfaceAtFeet,
   walkBoundsForSurface,
   type PanelId,
@@ -206,13 +208,14 @@ async function main(): Promise<void> {
       if (layout) {
         surf = resolveSurfaceAtFeet(layout, kitty.x, kitty.y, stripForFeet, window.innerWidth);
         if (surf && surf !== "notification") {
-          const wb = walkBoundsForSurface(layout, surf, stripForFeet, window.innerWidth);
-          if (wb) {
-            floorY = wb.floorY;
-            world.minX = wb.minX;
-            world.maxX = wb.maxX;
-            kitty.y = wb.floorY;
-            kitty.x = Math.max(wb.minX, Math.min(wb.maxX, kitty.x));
+          const own = walkBoundsForSurface(layout, surf, stripForFeet, window.innerWidth);
+          const span = locomotionBoundsForSurface(layout, surf, stripForFeet, window.innerWidth);
+          if (own && span) {
+            floorY = own.floorY;
+            world.minX = span.minX;
+            world.maxX = span.maxX;
+            kitty.y = own.floorY;
+            kitty.x = Math.max(span.minX, Math.min(span.maxX, kitty.x));
           } else {
             floorY = kitty.y;
             kitty.x = Math.max(world.minX, Math.min(world.maxX, kitty.x));
@@ -221,8 +224,17 @@ async function main(): Promise<void> {
           kitty.y = floorY;
           kitty.x = Math.max(world.minX, Math.min(world.maxX, kitty.x));
         } else {
-          kitty.y = floorY;
-          kitty.x = Math.max(world.minX, Math.min(world.maxX, kitty.x));
+          const home = preferredHomeBounds(layout, stripForFeet, window.innerWidth);
+          if (home) {
+            floorY = home.floorY;
+            world.minX = home.minX;
+            world.maxX = home.maxX;
+            kitty.y = home.floorY;
+            kitty.x = Math.max(home.minX, Math.min(home.maxX, kitty.x));
+          } else {
+            kitty.y = floorY;
+            kitty.x = Math.max(world.minX, Math.min(world.maxX, kitty.x));
+          }
         }
       } else {
         kitty.y = floorY;

@@ -1,3 +1,4 @@
+import { jumpLaunchOnSide, jumpOffEnd } from "../../shared/panelEdges";
 import { animDurationSec } from "./animations";
 import type { Animator } from "./animator";
 import type { KittyState } from "./kitty";
@@ -29,10 +30,13 @@ import {
   canDirectClimb,
   canMove,
   DIRECT_CLIMB_MAX_LEVEL_DELTA_PX,
+  forcesHurtLanding,
   isTitleBandAdjacentWalk,
+  landsAnywhereOnDest,
   prefersDirectApproachNoOuterStaging,
   requiresJumpMinigame,
   shouldPlayHurtLanding,
+  sidebarClimbSide,
   usesAngledJumpArrival,
   type PanelId,
 } from "./panelTravelSpec";
@@ -44,6 +48,10 @@ import {
   feetOnPanelTop,
   getPanel,
   innerEdgePanelTopTowardCenterStack,
+  locomotionBoundsForSurface,
+  pickXInRanges,
+  sidebarClimbX,
+  xRangesOutside,
   launchEdgeStripThirdInnerTowardCenterStack,
   notificationStripSegments,
   overlapCenterStackWalkWithNotification,
@@ -779,6 +787,13 @@ export class PanelTravelOrchestrator {
       return false;
     }
     if (
+      landsAnywhereOnDest(approachSurface, toId) ||
+      isTitleBandAdjacentWalk(approachSurface, toId)
+    ) {
+      const span = locomotionBoundsForSurface(layout, toId, strip, vw);
+      if (span) destWalk = span;
+    }
+    if (
       approachSurface === "tabs" &&
       toId === "notification" &&
       (this.stripClimbSideId === "code" || this.stripClimbSideId === "agent")
@@ -800,17 +815,69 @@ export class PanelTravelOrchestrator {
 
     this.climbWallX = null;
     if (canDirectClimb(approachSurface, toId)) {
-      const seam = adjacentPanelSeamXs({
-        fromMinX: approachBounds.minX,
-        fromMaxX: approachBounds.maxX,
-        toMinX: destWalk.minX,
-        toMaxX: destWalk.maxX,
-        insetPx: PANEL_EDGE_INSET_PX,
-      });
-      if (seam) {
-        this.launchEdgeX = seam.approachX;
-        this.climbWallX = seam.climbX;
+      const side = sidebarClimbSide(approachSurface, toId);
+      const wall = side ? sidebarClimbX(layout, side) : null;
+      if (wall != null) {
+        const x = Math.max(approachBounds.minX, Math.min(approachBounds.maxX, wall));
+        this.launchEdgeX = x;
+        this.climbWallX = x;
+      } else {
+        const seam = adjacentPanelSeamXs({
+          fromMinX: approachBounds.minX,
+          fromMaxX: approachBounds.maxX,
+          toMinX: destWalk.minX,
+          toMaxX: destWalk.maxX,
+          insetPx: PANEL_EDGE_INSET_PX,
+        });
+        if (seam) {
+          this.launchEdgeX = seam.approachX;
+          this.climbWallX = seam.climbX;
+        }
       }
+    }
+
+    const agentFloorToChatbox = approachSurface === "agentFloor" && toId === "editorTop";
+    const chatboxToAgent =
+      approachSurface === "editorTop" && (toId === "agent" || toId === "agentFloor");
+    if (agentFloorToChatbox) {
+      const block = getPanel(layout, toId);
+      const picked = block
+        ? pickXInRanges(
+            xRangesOutside(
+              approachBounds.minX,
+              approachBounds.maxX,
+              block.client.x,
+              block.client.x + block.client.width,
+            ),
+            () => this.rnd(),
+          )
+        : null;
+      if (picked == null) return false;
+      this.launchEdgeX = picked;
+    }
+    const offEnd = jumpOffEnd(approachSurface);
+    if (offEnd && usesAngledJumpArrival(approachSurface, toId)) {
+      const picked = jumpLaunchOnSide(
+        offEnd,
+        approachBounds.minX,
+        approachBounds.maxX,
+        null,
+        () => this.rnd(),
+      );
+      if (picked == null) return false;
+      this.launchEdgeX = picked;
+    }
+    if (chatboxToAgent) {
+      const chat = getPanel(layout, "editorTop");
+      const landing = chat
+        ? xRangesOutside(
+            destWalk.minX,
+            destWalk.maxX,
+            chat.client.x,
+            chat.client.x + chat.client.width,
+          )
+        : [];
+      if (landing.length === 0) return false;
     }
 
     const homeMid = (homeSnap.minX + homeSnap.maxX) / 2;
@@ -1078,7 +1145,7 @@ export class PanelTravelOrchestrator {
     const fromY = this.approachFloorY;
     const toY = this.visitFloorY;
     const dropPx = Math.abs(fromY - toY);
-    this.pendingHurt = shouldPlayHurtLanding(from, onto, dropPx);
+    this.pendingHurt = forcesHurtLanding(from, onto) || shouldPlayHurtLanding(from, onto, dropPx);
 
     this.glideFromY = fromY;
     this.glideToY = toY;
@@ -1098,7 +1165,26 @@ export class PanelTravelOrchestrator {
 
     const vw = this.deps.getViewportWidth();
     landX = this.applyHoleAvoidance(landX, layout, strip, from, onto, ow, vw).landX;
-    landX = this.ensureAngledGlideLateral(departX, landX, maxLat, ow.minX, ow.maxX, destMidX);
+    if (landsAnywhereOnDest(from, onto)) {
+      const span = ow.maxX - ow.minX;
+      landX = span > 4 ? ow.minX + this.rnd() * span : (ow.minX + ow.maxX) / 2;
+    } else if (from === "editorTop" && (onto === "agent" || onto === "agentFloor")) {
+      const source = getPanel(layout, from);
+      const picked = source
+        ? pickXInRanges(
+            xRangesOutside(
+              ow.minX,
+              ow.maxX,
+              source.client.x,
+              source.client.x + source.client.width,
+            ),
+            () => this.rnd(),
+          )
+        : null;
+      if (picked != null) landX = picked;
+    } else {
+      landX = this.ensureAngledGlideLateral(departX, landX, maxLat, ow.minX, ow.maxX, destMidX);
+    }
     landX = Math.max(ow.minX, Math.min(ow.maxX, landX));
     landX = this.applyHoleAvoidance(landX, layout, strip, from, onto, ow, vw).landX;
 

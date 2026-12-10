@@ -1,15 +1,25 @@
+import { isAgentChatboxJump } from "../../shared/panelEdges";
 import { LANDING_HURT_MIN_DROP_PX } from "./moveset";
 import type { PanelId } from "./panelLayout";
+
+export {
+  forcesHurtLanding,
+  isAgentChatboxJump,
+  landsAnywhereOnDest,
+  sidebarClimbSide,
+} from "../../shared/panelEdges";
 
 export type { PanelId };
 
 export const CAN_MOVE_TO: Record<PanelId, PanelId[]> = {
   notification: ["code", "editor", "agent", "terminal", "tabs"],
-  code: ["editor", "editorTop", "terminal", "notification", "tabs", "agent"],
-  agent: ["editor", "terminal", "notification", "tabs", "code"],
+  code: ["agent", "agentFloor"],
+  codeFloor: ["agentFloor", "agent"],
+  agent: ["code", "codeFloor"],
+  agentFloor: ["codeFloor", "code", "editorTop"],
   tabs: ["agent", "code", "notification"],
   editor: ["code", "agent", "notification"],
-  editorTop: ["code", "editor"],
+  editorTop: ["agent", "agentFloor"],
   terminal: ["notification", "agent", "code"],
 };
 
@@ -24,8 +34,8 @@ export const REQUIRES_JUMP_MINIGAME: Array<[PanelId, PanelId]> = [
 ];
 
 export const CAN_DIRECT_CLIMB: Array<[PanelId, PanelId]> = [
-  ["editor", "code"],
-  ["editor", "agent"],
+  ["codeFloor", "agent"],
+  ["agentFloor", "code"],
 ];
 
 export const DIRECT_CLIMB_MAX_LEVEL_DELTA_PX = 48;
@@ -37,8 +47,8 @@ const TITLE_BAND_ADJACENT_WALK: Array<[PanelId, PanelId]> = [
   ["agent", "tabs"],
   ["code", "agent"],
   ["agent", "code"],
-  ["code", "editorTop"],
-  ["editorTop", "code"],
+  ["codeFloor", "agentFloor"],
+  ["agentFloor", "codeFloor"],
 ];
 
 export function isTitleBandAdjacentWalk(from: PanelId, to: PanelId): boolean {
@@ -76,6 +86,7 @@ export function usesAngledJumpArrival(from: PanelId, to: PanelId): boolean {
 }
 
 export function isHurtExemptLanding(from: PanelId, onto: PanelId): boolean {
+  if (isAgentChatboxJump(from, onto)) return true;
   return onto === "editor" && (from === "code" || from === "agent" || from === "editorTop");
 }
 
